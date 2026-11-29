@@ -1,11 +1,13 @@
 import { useState, useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Plus, LayoutGrid, List, Search } from 'lucide-react'
+import { Plus, LayoutGrid, List, Search, Images } from 'lucide-react'
+import { toast } from 'sonner'
 import { useAsync } from '../hooks/useAsync'
 import { productService, filterProducts } from '../services/productService'
 import { run } from '../lib/errors'
 import { Spinner, Empty, Badge, Modal, Select, PageHeader } from '../components/ui'
 import ProductForm from '../features/products/ProductForm'
+import BulkAddForm from '../features/products/BulkAddForm'
 import { money, coverOf, confirmDelete } from '../utils/format'
 import { PRODUCT_STATUS, SORT_OPTIONS } from '../utils/constants'
 
@@ -16,6 +18,7 @@ export default function ProductsPage() {
   const [view, setView] = useState('grid')
   const [q, setQ] = useState({ search: '', status: 'all', sort: 'newest' })
   const [saving, setSaving] = useState(false)
+  const [bulk, setBulk] = useState(false), [progress, setProgress] = useState(null)
   const adding = params.get('new') === '1'
   const list = useMemo(() => filterProducts(data || [], q), [data, q])
   const sold = (data || []).filter((p) => p.status === 'sold').length
@@ -26,6 +29,15 @@ export default function ProductsPage() {
     setSaving(false)
     if (ok) { setParams({}); reload() }
   }
+  const bulkCreate = async (payload) => {
+    setProgress({ done: 0, total: Math.ceil(payload.files.length / payload.perProduct) })
+    let res
+    const ok = await run(async () => { res = await productService.createBulk({ ...payload, onProgress: (done, total) => setProgress({ done, total }) }) })
+    setProgress(null); reload()
+    if (!ok || !res) return payload.files
+    if (res.failedFiles.length) { toast.warning(`Đã thêm ${res.created} sản phẩm, ${res.failedFiles.length} ảnh bị lỗi — đã giữ lại để bạn thử lại`); return res.failedFiles }
+    toast.success(`Đã thêm ${res.created} sản phẩm`); setBulk(false); return []
+  }
   const toggle = (e, p) => { e.stopPropagation(); run(() => productService.setSold(p.id, p.status !== 'sold'), 'Đã cập nhật trạng thái').then(reload) }
   const del = async (e, p) => { e.stopPropagation(); if (confirmDelete()) { await run(() => productService.remove(p), 'Đã xóa sản phẩm'); reload() } }
   const StatusBadge = ({ p }) => <Badge tone={p.status === 'sold' ? 'green' : 'amber'}>{PRODUCT_STATUS[p.status]}</Badge>
@@ -34,6 +46,7 @@ export default function ProductsPage() {
     <>
       <PageHeader title="Sản phẩm">
         <button className="btn-outline" onClick={() => setView(view === 'grid' ? 'table' : 'grid')}>{view === 'grid' ? <List size={16} /> : <LayoutGrid size={16} />}</button>
+        <button className="btn-outline" onClick={() => setBulk(true)}><Images size={16} />Thêm nhiều</button>
         <button className="btn-primary" onClick={() => setParams({ new: '1' })}><Plus size={16} />Thêm</button>
       </PageHeader>
       <div className="mb-3 text-sm text-slate-500">Đã bán <b>{sold}</b> · Chưa bán <b>{(data || []).length - sold}</b></div>
@@ -59,6 +72,7 @@ export default function ProductsPage() {
             <td>{p.name || 'Chưa đặt tên'}</td><td>{money(p.sale_price)}</td><td>{p.quantity}</td><td><StatusBadge p={p} /></td>
             <td className="space-x-2 pr-2 text-right"><button className="text-blue-600" onClick={(e) => toggle(e, p)}>{p.status === 'sold' ? 'Chưa bán' : 'Đã bán'}</button><button className="text-red-600" onClick={(e) => del(e, p)}>Xóa</button></td></tr>))}</tbody></table></div>
       )}
+      {bulk && <Modal title="Thêm nhiều sản phẩm" onClose={() => !progress && setBulk(false)}><BulkAddForm progress={progress} onSubmit={bulkCreate} /></Modal>}
       {adding && <Modal title="Thêm sản phẩm" onClose={() => setParams({})}><ProductForm withFiles submitting={saving} onSubmit={create} /></Modal>}
     </>
   )
