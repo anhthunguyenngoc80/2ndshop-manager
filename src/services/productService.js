@@ -1,5 +1,8 @@
 import { productRepository as repo } from '../repositories/productRepository'
 import { emptyToNull, sortedMedia } from '../utils/format'
+import { compressImage } from '../utils/image'
+
+export const chunk = (arr, n) => Array.from({ length: Math.ceil(arr.length / n) }, (_, i) => arr.slice(i * n, i * n + n))
 
 export function cleanProduct(form) {
   const o = emptyToNull(form)
@@ -32,8 +35,27 @@ export const productService = {
   get: (id) => repo.get(id),
   async create({ files = [], ...fields }) {
     const p = await repo.create(cleanProduct(fields))
-    await uploadAll(p.id, files, 0)
+    try { await uploadAll(p.id, files, 0) } catch (e) { await repo.remove(p.id).catch(() => {}); throw e } // không để lại sản phẩm thiếu ảnh
     return p
+  },
+  /** Thêm nhiều sản phẩm cùng lúc: cứ `perProduct` ảnh thành 1 sản phẩm, dùng chung giá/danh mục… */
+  async createBulk({ files, perProduct = 1, fields = {}, namePrefix = '', onProgress }) {
+    const groups = chunk(files, Math.max(1, perProduct))
+    const base = Date.now(), failedFiles = []
+    let done = 0, next = 0, failedGroups = 0
+    const worker = async () => {
+      while (next < groups.length) {
+        const i = next++
+        try {
+          const prepared = await Promise.all(groups[i].map((f) => compressImage(f)))
+          // created_at giảm dần để ảnh chọn đầu tiên nằm trên cùng ở danh sách "Mới nhất"
+          await productService.create({ ...fields, name: namePrefix ? `${namePrefix} ${i + 1}` : '', created_at: new Date(base - i * 1000).toISOString(), files: prepared })
+        } catch (e) { console.error(e); failedGroups++; failedFiles.push(...groups[i]) }
+        onProgress?.(++done, groups.length)
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(3, groups.length) }, worker))
+    return { created: groups.length - failedGroups, failedFiles }
   },
   update: (id, fields) => repo.update(id, cleanProduct(fields)),
   setSold: (id, sold) => repo.update(id, { status: sold ? 'sold' : 'available' }),
