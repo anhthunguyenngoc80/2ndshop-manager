@@ -10,6 +10,8 @@ import OrdersPage from '../pages/OrdersPage'
 import StatsPage from '../pages/StatsPage'
 import NamesPage from '../pages/NamesPage'
 import StorefrontAdminPage from '../pages/StorefrontAdminPage'
+import OutfitsPage from '../pages/OutfitsPage'
+import OutfitDetailPage from '../pages/OutfitDetailPage'
 import ShopLayout from '../features/shop/ShopLayout'
 import ShopHomePage from '../pages/shop/ShopHomePage'
 import ShopProductPage from '../pages/shop/ShopProductPage'
@@ -36,6 +38,8 @@ export default function AppRoutes() {
           <Route path="orders" element={<OrdersPage />} />
           <Route path="stats" element={<StatsPage />} />
           <Route path="names" element={<NamesPage />} />
+          <Route path="outfits" element={<OutfitsPage />} />
+          <Route path="outfits/:id" element={<OutfitDetailPage />} />
           <Route path="storefront" element={<StorefrontAdminPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
