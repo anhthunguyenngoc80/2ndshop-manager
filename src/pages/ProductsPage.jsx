@@ -4,6 +4,7 @@ import { Plus, LayoutGrid, List, Search, Images } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAsync } from '../hooks/useAsync'
 import { productService, filterProducts } from '../services/productService'
+import { tagService } from '../services/tagService'
 import { run } from '../lib/errors'
 import { Spinner, Empty, Badge, Modal, Select, PageHeader } from '../components/ui'
 import ProductForm from '../features/products/ProductForm'
@@ -15,8 +16,9 @@ export default function ProductsPage() {
   const nav = useNavigate()
   const [params, setParams] = useSearchParams()
   const { data, loading, reload } = useAsync(productService.list)
+  const { data: tags, reload: reloadTags } = useAsync(tagService.list)
   const [view, setView] = useState('grid')
-  const [q, setQ] = useState({ search: '', status: 'all', sort: 'newest' })
+  const [q, setQ] = useState({ search: '', status: 'all', tag: 'all', sort: 'newest' })
   const [saving, setSaving] = useState(false)
   const [bulk, setBulk] = useState(false), [progress, setProgress] = useState(null)
   const adding = params.get('new') === '1'
@@ -27,13 +29,13 @@ export default function ProductsPage() {
     setSaving(true)
     const ok = await run(() => productService.create(form), 'Đã thêm sản phẩm')
     setSaving(false)
-    if (ok) { setParams({}); reload() }
+    if (ok) { setParams({}); reload(); reloadTags() }
   }
   const bulkCreate = async (payload) => {
     setProgress({ done: 0, total: Math.ceil(payload.files.length / payload.perProduct) })
     let res
     const ok = await run(async () => { res = await productService.createBulk({ ...payload, onProgress: (done, total) => setProgress({ done, total }) }) })
-    setProgress(null); reload()
+    setProgress(null); reload(); reloadTags()
     if (!ok || !res) return payload.files
     if (res.failedFiles.length) { toast.warning(`Đã thêm ${res.created} sản phẩm, ${res.failedFiles.length} ảnh bị lỗi — đã giữ lại để bạn thử lại`); return res.failedFiles }
     toast.success(`Đã thêm ${res.created} sản phẩm`); setBulk(false); return []
@@ -50,10 +52,11 @@ export default function ProductsPage() {
         <button className="btn-primary" onClick={() => setParams({ new: '1' })}><Plus size={16} />Thêm</button>
       </PageHeader>
       <div className="mb-3 text-sm text-slate-500">Đã bán <b>{sold}</b> · Chưa bán <b>{(data || []).length - sold}</b></div>
-      <div className="mb-4 grid grid-cols-2 gap-2 md:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-2 md:grid-cols-5">
         <div className="relative col-span-2"><Search size={16} className="absolute left-3 top-3 text-slate-400" /><input className="input pl-9" placeholder="Tìm theo tên…" value={q.search} onChange={(e) => setQ({ ...q, search: e.target.value })} /></div>
         <Select options={{ all: 'Tất cả', ...PRODUCT_STATUS }} value={q.status} onChange={(e) => setQ({ ...q, status: e.target.value })} />
         <Select options={SORT_OPTIONS} value={q.sort} onChange={(e) => setQ({ ...q, sort: e.target.value })} />
+        <Select options={{ all: 'Tất cả tag', ...Object.fromEntries((tags || []).map((t) => [t.id, t.name])) }} value={q.tag} onChange={(e) => setQ({ ...q, tag: e.target.value })} />
       </div>
       {loading ? <Spinner /> : !list.length ? <Empty text="Chưa có sản phẩm. Nhấn + để thêm." /> : view === 'grid' ? (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{list.map((p) => (
@@ -61,6 +64,8 @@ export default function ProductsPage() {
             <div className="aspect-square bg-slate-100">{coverOf(p) && <img src={coverOf(p)} className="h-full w-full object-cover" loading="lazy" />}</div>
             <div className="space-y-1 p-2">
               <div className="truncate text-sm font-medium">{p.is_published && <span title="Đang đăng bán cho khách">🌐 </span>}{p.name || 'Chưa đặt tên'}</div>
+              {p.brand && <div className="truncate text-xs text-slate-500">{p.brand}</div>}
+              {!!p.product_tags?.length && <div className="truncate text-xs text-slate-400">{p.product_tags.map((t) => '#' + t.tags?.name).join(' ')}</div>}
               <div className="flex items-center justify-between"><span className="text-sm font-semibold">{money(p.sale_price)}</span><StatusBadge p={p} /></div>
               <div className="flex gap-1"><button className="btn-outline flex-1 !py-1 text-xs" onClick={(e) => toggle(e, p)}>{p.status === 'sold' ? 'Đánh dấu chưa bán' : 'Đánh dấu đã bán'}</button><button className="btn-outline !py-1 text-xs text-red-600" onClick={(e) => del(e, p)}>Xóa</button></div>
             </div>
@@ -69,7 +74,7 @@ export default function ProductsPage() {
         <div className="card overflow-x-auto"><table className="w-full text-sm"><thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="p-2">Ảnh</th><th>Tên</th><th>Giá bán</th><th>SL</th><th>Trạng thái</th><th /></tr></thead><tbody>{list.map((p) => (
           <tr key={p.id} className="cursor-pointer border-t" onClick={() => nav(`/products/${p.id}`)}>
             <td className="p-2"><div className="h-10 w-10 overflow-hidden rounded bg-slate-100">{coverOf(p) && <img src={coverOf(p)} className="h-full w-full object-cover" />}</div></td>
-            <td>{p.name || 'Chưa đặt tên'}</td><td>{money(p.sale_price)}</td><td>{p.quantity}</td><td><StatusBadge p={p} /></td>
+            <td>{p.name || 'Chưa đặt tên'}{p.brand && <span className="text-xs text-slate-500"> · {p.brand}</span>}{!!p.product_tags?.length && <div className="text-xs text-slate-400">{p.product_tags.map((t) => '#' + t.tags?.name).join(' ')}</div>}</td><td>{money(p.sale_price)}</td><td>{p.quantity}</td><td><StatusBadge p={p} /></td>
             <td className="space-x-2 pr-2 text-right"><button className="text-blue-600" onClick={(e) => toggle(e, p)}>{p.status === 'sold' ? 'Chưa bán' : 'Đã bán'}</button><button className="text-red-600" onClick={(e) => del(e, p)}>Xóa</button></td></tr>))}</tbody></table></div>
       )}
       {bulk && <Modal title="Thêm nhiều sản phẩm" onClose={() => !progress && setBulk(false)}><BulkAddForm progress={progress} onSubmit={bulkCreate} /></Modal>}

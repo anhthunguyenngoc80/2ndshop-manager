@@ -1,11 +1,12 @@
 import { useState, useMemo } from 'react'
 import { Camera, Image as ImageIcon, X } from 'lucide-react'
 import { Field, Select } from '../../components/ui'
+import TagPicker from './TagPicker'
 import { PRODUCT_STATUS } from '../../utils/constants'
 
-const EMPTY = { name: '', sale_price: '', category: '', cost_price: '', material: '', color: '', size: '', quantity: 1, status: 'available', is_published: false, measurements: [], supplier: '', note: '', styling_ideas: '' }
+const EMPTY = { name: '', sale_price: '', category: '', cost_price: '', material: '', color: '', size: '', quantity: 1, status: 'available', is_published: false, brand: '', tag_ids: [], measurements: [], supplier: '', note: '', styling_ideas: '' }
 export default function ProductForm({ initial, withFiles, submitting, onSubmit }) {
-  const [f, setF] = useState({ ...EMPTY, ...(initial || {}) })
+  const [f, setF] = useState({ ...EMPTY, ...(initial || {}), tag_ids: (initial?.product_tags || []).map((x) => x.tag_id) })
   const [files, setFiles] = useState([])
   const [more, setMore] = useState(!!initial)
   const previews = useMemo(() => files.map((x) => ({ x, url: URL.createObjectURL(x) })), [files])
@@ -17,7 +18,7 @@ export default function ProductForm({ initial, withFiles, submitting, onSubmit }
   const addFiles = (e) => { setFiles((s) => [...s, ...e.target.files]); e.target.value = '' }
   const submit = (e) => {
     e.preventDefault()
-    const { id, created_at, user_id, product_media, ...fields } = f
+    const { id, created_at, user_id, product_media, product_tags, ...fields } = f
     onSubmit({ ...fields, files })
   }
   return (
@@ -39,7 +40,8 @@ export default function ProductForm({ initial, withFiles, submitting, onSubmit }
       <button type="button" className="text-sm text-blue-600" onClick={() => setMore(!more)}>{more ? 'Ẩn thông tin thêm' : 'Thêm thông tin chi tiết'}</button>
       {more && <div className="space-y-3">
         {text('name', 'Tên sản phẩm')}
-        <div className="grid grid-cols-2 gap-2">{text('category', 'Danh mục')}{text('cost_price', 'Giá nhập (₫)', 'number')}{text('material', 'Chất liệu')}{text('color', 'Màu sắc')}{text('size', 'Kích thước')}{text('quantity', 'Số lượng', 'number')}</div>
+        <div className="grid grid-cols-2 gap-2">{text('category', 'Danh mục')}{text('brand', 'Thương hiệu (brand)')}{text('cost_price', 'Giá nhập (₫)', 'number')}{text('material', 'Chất liệu')}{text('color', 'Màu sắc')}{text('size', 'Kích thước')}{text('quantity', 'Số lượng', 'number')}</div>
+        <TagPicker value={f.tag_ids} onChange={(v) => setF((s) => ({ ...s, tag_ids: v }))} />
         <div className="space-y-2">
           <div className="text-xs font-medium text-slate-500">Số đo (tự thêm: dài, rộng, V1, V2…)</div>
           {(f.measurements || []).map((m, i) => (

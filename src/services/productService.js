@@ -1,6 +1,7 @@
 import { productRepository as repo } from '../repositories/productRepository'
 import { emptyToNull, sortedMedia } from '../utils/format'
 import { compressImage } from '../utils/image'
+import { tagRepository as tagRepo } from '../repositories/tagRepository'
 
 export const chunk = (arr, n) => Array.from({ length: Math.ceil(arr.length / n) }, (_, i) => arr.slice(i * n, i * n + n))
 
@@ -11,7 +12,7 @@ export function cleanProduct(form) {
   if (o.quantity == null) delete o.quantity; else o.quantity = Number(o.quantity)
   return o
 }
-export function filterProducts(list, { search = '', status = 'all', sort = 'newest' }) {
+export function filterProducts(list, { search = '', status = 'all', tag = 'all', sort = 'newest' }) {
   const q = search.trim().toLowerCase()
   const sorters = {
     newest: (a, b) => new Date(b.created_at) - new Date(a.created_at),
@@ -20,7 +21,7 @@ export function filterProducts(list, { search = '', status = 'all', sort = 'newe
     priceDesc: (a, b) => (b.sale_price || 0) - (a.sale_price || 0),
     name: (a, b) => (a.name || '').localeCompare(b.name || '', 'vi'),
   }
-  return list.filter((p) => (status === 'all' || p.status === status) && (!q || (p.name || '').toLowerCase().includes(q))).sort(sorters[sort])
+  return list.filter((p) => (status === 'all' || p.status === status) && (tag === 'all' || (p.product_tags || []).some((t) => t.tag_id === tag)) && (!q || (p.name || '').toLowerCase().includes(q) || (p.brand || '').toLowerCase().includes(q))).sort(sorters[sort])
 }
 async function uploadAll(productId, files, startPos) {
   const rows = []
@@ -33,9 +34,9 @@ async function uploadAll(productId, files, startPos) {
 export const productService = {
   list: () => repo.list(),
   get: (id) => repo.get(id),
-  async create({ files = [], ...fields }) {
+  async create({ files = [], tag_ids = [], ...fields }) {
     const p = await repo.create(cleanProduct(fields))
-    try { await uploadAll(p.id, files, 0) } catch (e) { await repo.remove(p.id).catch(() => {}); throw e } // không để lại sản phẩm thiếu ảnh
+    try { await uploadAll(p.id, files, 0); if (tag_ids.length) await tagRepo.setProductTags(p.id, tag_ids) } catch (e) { await repo.remove(p.id).catch(() => {}); throw e } // không để lại sản phẩm thiếu ảnh
     return p
   },
   /** Thêm nhiều sản phẩm cùng lúc: cứ `perProduct` ảnh thành 1 sản phẩm, dùng chung giá/danh mục… */
@@ -57,7 +58,11 @@ export const productService = {
     await Promise.all(Array.from({ length: Math.min(3, groups.length) }, worker))
     return { created: groups.length - failedGroups, failedFiles }
   },
-  update: (id, fields) => repo.update(id, cleanProduct(fields)),
+  async update(id, { tag_ids, ...fields }) {
+    const p = await repo.update(id, cleanProduct(fields))
+    if (tag_ids) await tagRepo.setProductTags(id, tag_ids)
+    return p
+  },
   setSold: (id, sold) => repo.update(id, { status: sold ? 'sold' : 'available' }),
   async remove(product) {
     await repo.removeFiles(sortedMedia(product).map((m) => m.storage_path))

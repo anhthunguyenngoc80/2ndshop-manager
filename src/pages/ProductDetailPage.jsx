@@ -24,7 +24,7 @@ export default function ProductDetailPage() {
   const act = async (fn, msg) => { const ok = await run(fn, msg); if (ok) reload(); return ok }
   const save = async (form) => { setSaving(true); const ok = await run(() => productService.update(p.id, (({ files, ...r }) => r)(form)), 'Đã lưu'); setSaving(false); if (ok) { setEdit(false); reload() } }
   const move = async (d) => { if (await act(() => productService.moveMedia(p, curIdx, d))) setIdx(Math.min(Math.max(curIdx + d, 0), media.length - 1)) }
-  const rows = [['Danh mục', p.category], ['Giá nhập', p.cost_price != null && money(p.cost_price)], ['Chất liệu', p.material], ['Màu sắc', p.color], ['Kích thước', p.size], ['Số lượng', p.quantity], ['Ngày tạo', dateVN(p.created_at)], ['Nhà cung cấp', p.supplier], ['Ghi chú', p.note], ['Ý tưởng phối đồ', p.styling_ideas]].filter(([, v]) => v !== null && v !== undefined && v !== '' && v !== false)
+  const rows = [['Thương hiệu', p.brand], ['Danh mục', p.category], ['Tag', p.product_tags?.length ? <span className="flex flex-wrap justify-end gap-1">{p.product_tags.map((t) => <Badge key={t.tag_id}>{t.tags?.name}</Badge>)}</span> : null], ['Giá nhập', p.cost_price != null && money(p.cost_price)], ['Chất liệu', p.material], ['Màu sắc', p.color], ['Kích thước', p.size], ['Số lượng', p.quantity], ['Ngày tạo', dateVN(p.created_at)], ['Nhà cung cấp', p.supplier], ['Ghi chú', p.note], ['Ý tưởng phối đồ', p.styling_ideas]].filter(([, v]) => v !== null && v !== undefined && v !== '' && v !== false)
   const measurements = (p.measurements || []).filter((m) => m.label)
   const Row = ({ k, v }) => <div className="flex justify-between gap-4 p-3 text-sm"><span className="text-slate-500">{k}</span><span className="text-right">{v}</span></div>
 

@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Images, X } from 'lucide-react'
 import { Field } from '../../components/ui'
+import TagPicker from './TagPicker'
 import { chunk } from '../../services/productService'
 
 /** onSubmit({ files, perProduct, namePrefix, fields }) phải trả về danh sách file lỗi (để thử lại). */
 export default function BulkAddForm({ progress, onSubmit }) {
   const [files, setFiles] = useState([])
-  const [f, setF] = useState({ perProduct: 1, sale_price: '', namePrefix: '', category: '', cost_price: '', quantity: 1, is_published: false })
+  const [f, setF] = useState({ perProduct: 1, sale_price: '', namePrefix: '', category: '', brand: '', tag_ids: [], cost_price: '', quantity: 1, is_published: false })
   const busy = !!progress
   const previews = useMemo(() => files.map((x) => ({ x, url: URL.createObjectURL(x) })), [files])
   useEffect(() => () => previews.forEach((p) => URL.revokeObjectURL(p.url)), [previews])
@@ -32,9 +33,11 @@ export default function BulkAddForm({ progress, onSubmit }) {
         {text('sale_price', 'Giá bán chung (₫)', 'number', { min: 0 })}
         {text('namePrefix', 'Tên chung (tự đánh số)')}
         {text('category', 'Danh mục')}
+        {text('brand', 'Thương hiệu (brand)')}
         {text('cost_price', 'Giá nhập chung (₫)', 'number', { min: 0 })}
         {text('quantity', 'Số lượng mỗi sản phẩm', 'number', { min: 1 })}
       </div>
+      <TagPicker value={f.tag_ids} onChange={(v) => setF((s) => ({ ...s, tag_ids: v }))} />
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" disabled={busy} checked={f.is_published} onChange={(e) => setF((s) => ({ ...s, is_published: e.target.checked }))} />Đăng bán cho khách xem</label>
 
       {!!files.length && (

@@ -1,5 +1,5 @@
 import { supabase, unwrap, BUCKET } from '../lib/supabase'
-const SELECT = '*, product_media(id,url,storage_path,media_type,position)'
+const SELECT = '*, product_media(id,url,storage_path,media_type,position), product_tags(tag_id, tags(id,name))'
 export const productRepository = {
   list: async () => unwrap(await supabase.from('products').select(SELECT).order('created_at', { ascending: false })),
   get: async (id) => unwrap(await supabase.from('products').select(SELECT).eq('id', id).single()),
