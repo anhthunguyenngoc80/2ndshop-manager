@@ -13,6 +13,8 @@ export const applyDiscount = (total, type, value) => {
 export const calcPricing = (outfit) => applyDiscount(sum(outfit.outfit_items || [], (i) => i.products?.sale_price || 0), outfit.discount_type, outfit.discount_value)
 export const sortedItems = (o) => [...(o.outfit_items || [])].sort((a, b) => a.position - b.position)
 export const sortedImages = (o) => [...(o.outfit_images || [])].sort((a, b) => a.position - b.position)
+export const sortedItemImages = (item) => [...(item.outfit_item_images || [])].sort((a, b) => a.position - b.position)
+const itemPaths = (items) => (items || []).flatMap((i) => (i.outfit_item_images || []).map((m) => m.storage_path))
 
 const clean = (f) => {
   const name = (f.name || '').trim()
@@ -50,29 +52,35 @@ export const outfitService = {
     await repo.update(outfit.id, clean(fields))
     const current = outfit.outfit_items || [], keep = new Set(product_ids), have = new Set(current.map((i) => i.product_id))
     const drop = current.filter((i) => !keep.has(i.product_id))
-    await repo.deleteItems(drop.map((i) => i.id)); await removeFiles(drop.map((i) => i.after_storage_path))
+    await repo.deleteItems(drop.map((i) => i.id)); await removeFiles(itemPaths(drop))
     await repo.insertItems(product_ids.filter((id) => !have.has(id)).map((product_id, k) => ({ outfit_id: outfit.id, product_id, position: current.length + k })))
     const rm = (outfit.outfit_images || []).filter((m) => remove_image_ids.includes(m.id))
     await repo.deleteImages(rm.map((m) => m.id)); await removeFiles(rm.map((m) => m.storage_path))
     await uploadImages(outfit.id, files, (outfit.outfit_images?.length || 0) + 1000)
   },
   async remove(outfit) {
-    await removeFiles([...(outfit.outfit_images || []).map((m) => m.storage_path), ...(outfit.outfit_items || []).map((i) => i.after_storage_path)])
+    await removeFiles([...(outfit.outfit_images || []).map((m) => m.storage_path), ...itemPaths(outfit.outfit_items)])
     await repo.remove(outfit.id)
   },
-  async removeItem(item) { await repo.deleteItems([item.id]); await removeFiles([item.after_storage_path]) },
-  /** Lưu ảnh/ghi chú "sau biến đổi" cho một sản phẩm trong set. */
-  async setAfter(item, { file, note }) {
-    const patch = { after_note: note?.trim() || null }
-    if (file) {
+  async removeItem(item) { await repo.deleteItems([item.id]); await removeFiles(itemPaths([item])) },
+  /** Lưu ghi chú + nhiều ảnh "sau biến đổi" cho một sản phẩm trong set. */
+  async setAfter(item, { files = [], remove_ids = [], note }) {
+    const rm = (item.outfit_item_images || []).filter((m) => remove_ids.includes(m.id))
+    const rows = []
+    for (const [i, file] of files.entries()) {
       const { path, url } = await productRepository.uploadFile(folder(item.outfit_id), await compressImage(file))
-      patch.after_url = url; patch.after_storage_path = path
+      rows.push({ item_id: item.id, url, storage_path: path, position: (item.outfit_item_images?.length || 0) + 1000 + i })
     }
-    if (!file && !item.after_url && !patch.after_note) throw new Error('Hãy chọn ảnh hoặc nhập mô tả biến đổi')
-    await repo.updateItem(item.id, patch)
-    if (file) await removeFiles([item.after_storage_path])
+    await repo.insertItemImages(rows)
+    await repo.deleteItemImages(rm.map((m) => m.id))
+    await repo.updateItem(item.id, { after_note: note?.trim() || null })
+    await removeFiles(rm.map((m) => m.storage_path))
   },
-  async clearAfter(item) { await repo.updateItem(item.id, { after_url: null, after_storage_path: null, after_note: null }); await removeFiles([item.after_storage_path]) },
+  async clearAfter(item) {
+    await repo.deleteItemImages((item.outfit_item_images || []).map((m) => m.id))
+    await repo.updateItem(item.id, { after_note: null })
+    await removeFiles(itemPaths([item]))
+  },
   /** Sửa giá bán của sản phẩm (đồng bộ ở mọi nơi vì set tính giá từ giá sản phẩm). */
   updateProductPrice(productId, price) {
     const n = Number(price)

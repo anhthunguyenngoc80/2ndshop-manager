@@ -27,8 +27,6 @@ create table if not exists outfit_items (
   outfit_id uuid not null references outfits(id) on delete cascade,
   product_id uuid not null references products(id) on delete cascade,
   position int not null default 0,
-  after_url text,
-  after_storage_path text,
   after_note text,
   created_at timestamptz not null default now(),
   unique (outfit_id, product_id)
