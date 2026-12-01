@@ -62,7 +62,7 @@ export default function ProductDetailPage() {
           <div className="flex gap-2"><button className="btn-primary flex-1" onClick={() => setEdit(true)}>Chỉnh sửa</button><button className="btn-outline flex-1" onClick={() => act(() => productService.setSold(p.id, p.status !== 'sold'), 'Đã cập nhật trạng thái')}>{p.status === 'sold' ? 'Đánh dấu chưa bán' : 'Đánh dấu đã bán'}</button></div>
         </div>
       </div>
-      {edit && <Modal title="Sửa sản phẩm" onClose={() => setEdit(false)}><ProductForm initial={p} submitting={saving} onSubmit={save} /></Modal>}
+      {edit && <Modal title="Sửa sản phẩm" onClose={() => { setEdit(false); reload() }}><ProductForm initial={p} submitting={saving} onSubmit={save} /></Modal>}
       {viewer && <ImageViewer items={media.map((m) => ({ url: m.url, type: m.media_type }))} index={curIdx} onChange={setIdx} onClose={() => setViewer(false)} />}
     </div>
   )

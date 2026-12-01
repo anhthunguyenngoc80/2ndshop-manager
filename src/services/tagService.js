@@ -1,6 +1,7 @@
 import { tagRepository as repo } from '../repositories/tagRepository'
 export const tagService = {
   list: () => repo.list(),
+  remove: (id) => repo.remove(id),
   /** Tạo tag mới; nếu đã có tag trùng tên (không phân biệt hoa thường) thì dùng lại. */
   async create(name) {
     const n = (name || '').trim()
