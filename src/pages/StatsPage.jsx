@@ -9,34 +9,27 @@ import { computeStats } from '../services/statsService'
 import { run } from '../lib/errors'
 import { Spinner, Stat, Modal, PageHeader, Badge } from '../components/ui'
 import ExpenseForm from '../features/stats/ExpenseForm'
-import { getRange, toISODate } from '../utils/dates'
 import { money, dateVN, confirmDelete } from '../utils/format'
 
 const COLORS = ['#0f172a', '#2563eb', '#16a34a', '#f59e0b', '#dc2626', '#9333ea']
 const Chart = ({ title, children }) => <div className="card p-3"><div className="mb-2 text-sm font-medium">{title}</div><div className="h-56"><ResponsiveContainer>{children}</ResponsiveContainer></div></div>
 const compact = (v) => (Math.abs(v) >= 1e6 ? `${(v / 1e6).toFixed(1)}tr` : Math.abs(v) >= 1e3 ? `${Math.round(v / 1e3)}k` : v)
 
+const ALL_TIME = { from: new Date(0), to: new Date(8.64e15) } // luôn thống kê từ lúc bắt đầu tới hiện tại
+
 export default function StatsPage() {
   const { data, loading, reload } = useAsync(async () => {
     const [products, orders, expenses, categories] = await Promise.all([productService.list(), orderService.list(), expenseService.list(), expenseService.categories()])
     return { products, orders, expenses, categories }
   })
-  const now = new Date()
-  const [custom, setCustom] = useState({ from: toISODate(new Date(now.getFullYear(), now.getMonth(), 1)), to: toISODate(now) })
   const [form, setForm] = useState(null), [saving, setSaving] = useState(false)
-  const range = useMemo(() => getRange('custom', { from: custom.from && new Date(custom.from + 'T00:00:00'), to: custom.to && new Date(custom.to + 'T00:00:00') }), [custom])
-  const s = useMemo(() => data && computeStats({ ...data, range }), [data, range])
+  const s = useMemo(() => data && computeStats({ ...data, range: ALL_TIME }), [data])
   const save = async (f) => { setSaving(true); const ok = await run(() => expenseService.save(form.id, f), 'Đã lưu chi phí'); setSaving(false); if (ok) { setForm(null); reload() } }
   const addCat = async (name) => { let c; await run(async () => { [c] = await expenseService.addCategory(name) }, 'Đã thêm loại chi phí'); if (c) await reload(); return c }
   if (loading || !s) return <Spinner />
   return (
     <div className="space-y-4">
       <PageHeader title="Thống kê"><button className="btn-primary" onClick={() => setForm({ initial: {} })}><Plus size={16} />Chi phí vốn</button></PageHeader>
-      <div className="grid grid-cols-2 gap-2 sm:max-w-md">
-        <label className="space-y-1"><span className="text-xs font-medium text-slate-500">Từ ngày</span><input type="date" className="input" value={custom.from} max={custom.to || undefined} onChange={(e) => setCustom({ ...custom, from: e.target.value })} /></label>
-        <label className="space-y-1"><span className="text-xs font-medium text-slate-500">Tới ngày</span><input type="date" className="input" value={custom.to} min={custom.from || undefined} onChange={(e) => setCustom({ ...custom, to: e.target.value })} /></label>
-      </div>
-
       <h2 className="font-semibold">Sản phẩm</h2>
       <div className="grid grid-cols-3 gap-2"><Stat label="Tổng sản phẩm" value={s.products.total} /><Stat label="Đã bán" value={s.products.sold} /><Stat label="Chưa bán" value={s.products.unsold} /></div>
       <h2 className="font-semibold">Thu tiền</h2>
