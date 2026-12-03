@@ -1,6 +1,7 @@
 import { productRepository as repo } from '../repositories/productRepository'
 import { emptyToNull, sortedMedia } from '../utils/format'
 import { compressImage } from '../utils/image'
+import { assignCodes, buildCodeMap } from '../utils/productCode'
 import { tagRepository as tagRepo } from '../repositories/tagRepository'
 
 export const chunk = (arr, n) => Array.from({ length: Math.ceil(arr.length / n) }, (_, i) => arr.slice(i * n, i * n + n))
@@ -21,7 +22,7 @@ export function filterProducts(list, { search = '', status = 'all', tag = 'all',
     priceDesc: (a, b) => (b.sale_price || 0) - (a.sale_price || 0),
     name: (a, b) => (a.name || '').localeCompare(b.name || '', 'vi'),
   }
-  return list.filter((p) => (status === 'all' || p.status === status) && (tag === 'all' || (p.product_tags || []).some((t) => t.tag_id === tag)) && (!q || (p.name || '').toLowerCase().includes(q) || (p.brand || '').toLowerCase().includes(q))).sort(sorters[sort])
+  return list.filter((p) => (status === 'all' || p.status === status) && (tag === 'all' || (p.product_tags || []).some((t) => t.tag_id === tag)) && (!q || (p.name || '').toLowerCase().includes(q) || (p.brand || '').toLowerCase().includes(q) || (p.code || '').toLowerCase().includes(q))).sort(sorters[sort])
 }
 async function uploadAll(productId, files, startPos) {
   const rows = []
@@ -32,8 +33,11 @@ async function uploadAll(productId, files, startPos) {
   if (rows.length) await repo.addMedia(rows)
 }
 export const productService = {
-  list: () => repo.list(),
-  get: (id) => repo.get(id),
+  async list() { return assignCodes(await repo.list()) },
+  async get(id) {
+    const [p, ids] = await Promise.all([repo.get(id), repo.listIds()])
+    return { ...p, code: buildCodeMap(ids).get(id) }
+  },
   async create({ files = [], tag_ids = [], ...fields }) {
     const p = await repo.create(cleanProduct(fields))
     try { await uploadAll(p.id, files, 0); if (tag_ids.length) await tagRepo.setProductTags(p.id, tag_ids) } catch (e) { await repo.remove(p.id).catch(() => {}); throw e } // không để lại sản phẩm thiếu ảnh
@@ -49,8 +53,8 @@ export const productService = {
         const i = next++
         try {
           const prepared = await Promise.all(groups[i].map((f) => compressImage(f)))
-          // created_at giảm dần để ảnh chọn đầu tiên nằm trên cùng ở danh sách "Mới nhất"
-          await productService.create({ ...fields, name: namePrefix ? `${namePrefix} ${i + 1}` : '', created_at: new Date(base - i * 1000).toISOString(), files: prepared })
+          // created_at tăng dần theo thứ tự chọn → ảnh đầu tiên có mã nhỏ nhất
+          await productService.create({ ...fields, name: namePrefix ? `${namePrefix} ${i + 1}` : '', created_at: new Date(base - (groups.length - 1 - i) * 1000).toISOString(), files: prepared })
         } catch (e) { console.error(e); failedGroups++; failedFiles.push(...groups[i]) }
         onProgress?.(++done, groups.length)
       }

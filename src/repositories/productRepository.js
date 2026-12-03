@@ -2,6 +2,7 @@ import { supabase, unwrap, BUCKET } from '../lib/supabase'
 const SELECT = '*, product_media(id,url,storage_path,media_type,position), product_tags(tag_id, tags(id,name))'
 export const productRepository = {
   list: async () => unwrap(await supabase.from('products').select(SELECT).order('created_at', { ascending: false })),
+  listIds: async () => unwrap(await supabase.from('products').select('id, created_at')),
   get: async (id) => unwrap(await supabase.from('products').select(SELECT).eq('id', id).single()),
   create: async (p) => unwrap(await supabase.from('products').insert(p).select().single()),
   update: async (id, patch) => unwrap(await supabase.from('products').update(patch).eq('id', id).select().single()),

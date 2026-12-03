@@ -2,6 +2,7 @@ import { outfitRepository as repo } from '../repositories/outfitRepository'
 import { productRepository } from '../repositories/productRepository'
 import { compressImage } from '../utils/image'
 import { sum } from '../utils/format'
+import { buildCodeMap } from '../utils/productCode'
 
 /** Giảm giá theo % hoặc số tiền; không vượt quá tổng. */
 export const applyDiscount = (total, type, value) => {
@@ -33,11 +34,16 @@ async function uploadImages(outfitId, files, startPos) {
   }
   await repo.insertImages(rows)
 }
+/** Gắn mã sản phẩm (số thứ tự) vào sản phẩm trong set. */
+async function withCodes(outfits) {
+  const map = buildCodeMap(await productRepository.listIds())
+  return outfits.map((o) => ({ ...o, outfit_items: (o.outfit_items || []).map((i) => ({ ...i, products: i.products && { ...i.products, code: map.get(i.products.id) } })) }))
+}
 const removeFiles = (paths) => productRepository.removeFiles(paths.filter(Boolean)).catch(() => {})
 
 export const outfitService = {
-  list: () => repo.list(),
-  get: (id) => repo.get(id),
+  async list() { return withCodes(await repo.list()) },
+  async get(id) { return (await withCodes([await repo.get(id)]))[0] },
   async create({ files = [], product_ids = [], ...fields }) {
     if (!product_ids.length) throw new Error('Hãy chọn ít nhất 1 sản phẩm')
     const o = await repo.create(clean(fields))
