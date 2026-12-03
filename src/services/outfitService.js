@@ -19,11 +19,10 @@ const itemPaths = (items) => (items || []).flatMap((i) => (i.outfit_item_images 
 
 const clean = (f) => {
   const name = (f.name || '').trim()
-  if (!name) throw new Error('Vui lòng nhập tên set')
   const type = f.discount_type === 'amount' ? 'amount' : 'percent'
   let value = Math.max(0, Number(f.discount_value) || 0)
   if (type === 'percent') value = Math.min(100, value)
-  return { name, note: f.note?.trim() || null, discount_type: type, discount_value: value }
+  return { name: name || null, note: f.note?.trim() || null, discount_type: type, discount_value: value }
 }
 const folder = (outfitId) => `outfits/${outfitId}` // lưu trong bucket product-media: {user}/outfits/{id}/…
 async function uploadImages(outfitId, files, startPos) {
@@ -35,15 +34,15 @@ async function uploadImages(outfitId, files, startPos) {
   await repo.insertImages(rows)
 }
 /** Gắn mã sản phẩm (số thứ tự) vào sản phẩm trong set. */
-async function withCodes(outfits) {
+async function withCodes(outfits, setMap) {
   const map = buildCodeMap(await productRepository.listIds())
-  return outfits.map((o) => ({ ...o, outfit_items: (o.outfit_items || []).map((i) => ({ ...i, products: i.products && { ...i.products, code: map.get(i.products.id) } })) }))
+  return outfits.map((o) => ({ ...o, code: setMap.get(o.id), outfit_items: (o.outfit_items || []).map((i) => ({ ...i, products: i.products && { ...i.products, code: map.get(i.products.id) } })) }))
 }
 const removeFiles = (paths) => productRepository.removeFiles(paths.filter(Boolean)).catch(() => {})
 
 export const outfitService = {
-  async list() { return withCodes(await repo.list()) },
-  async get(id) { return (await withCodes([await repo.get(id)]))[0] },
+  async list() { const rows = await repo.list(); return withCodes(rows, buildCodeMap(rows, 'SET')) },
+  async get(id) { const [o, ids] = await Promise.all([repo.get(id), repo.listIds()]); return (await withCodes([o], buildCodeMap(ids, 'SET')))[0] },
   async create({ files = [], product_ids = [], ...fields }) {
     if (!product_ids.length) throw new Error('Hãy chọn ít nhất 1 sản phẩm')
     const o = await repo.create(clean(fields))
