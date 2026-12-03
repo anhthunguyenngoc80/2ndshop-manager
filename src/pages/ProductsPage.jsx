@@ -58,7 +58,7 @@ export default function ProductsPage() {
       </PageHeader>
       <div className="mb-3 text-sm text-slate-500">Đã bán <b>{sold}</b> · Chưa bán <b>{(data || []).length - sold}</b></div>
       <div className="mb-4 grid grid-cols-2 gap-2 md:grid-cols-5">
-        <div className="relative col-span-2"><Search size={16} className="absolute left-3 top-3 text-slate-400" /><input className="input pl-9" placeholder="Tìm theo tên…" value={q.search} onChange={(e) => setQ({ ...q, search: e.target.value })} /></div>
+        <div className="relative col-span-2"><Search size={16} className="absolute left-3 top-3 text-slate-400" /><input className="input pl-9" placeholder="Tìm theo mã hoặc brand…" value={q.search} onChange={(e) => setQ({ ...q, search: e.target.value })} /></div>
         <Select options={{ all: 'Tất cả', ...PRODUCT_STATUS }} value={q.status} onChange={(e) => setQ({ ...q, status: e.target.value })} />
         <Select options={SORT_OPTIONS} value={q.sort} onChange={(e) => setQ({ ...q, sort: e.target.value })} />
         <Select options={{ all: 'Tất cả tag', ...Object.fromEntries((tags || []).map((t) => [t.id, t.name])) }} value={q.tag} onChange={(e) => setQ({ ...q, tag: e.target.value })} />
@@ -68,7 +68,7 @@ export default function ProductsPage() {
           <Link key={p.id} to={`/products/${p.id}`} className="card block overflow-hidden">
             <div className="aspect-square bg-slate-100">{coverOf(p) && <img src={coverOf(p)} className="h-full w-full object-cover" loading="lazy" />}</div>
             <div className="space-y-1 p-2">
-              <div className="truncate text-sm font-medium">{p.is_published && <span title="Đang đăng bán cho khách">🌐 </span>}{p.name || 'Chưa đặt tên'}</div>
+              <div className="truncate text-sm font-medium">{p.is_published && <span title="Đang đăng bán cho khách">🌐 </span>}{p.code}</div>
               {p.brand && <div className="truncate text-xs text-slate-500">{p.brand}</div>}
               {!!p.product_tags?.length && <div className="truncate text-xs text-slate-400">{p.product_tags.map((t) => '#' + t.tags?.name).join(' ')}</div>}
               <div className="flex items-center justify-between"><span className="text-sm font-semibold">{money(p.sale_price)}</span><StatusBadge p={p} /></div>
@@ -79,7 +79,7 @@ export default function ProductsPage() {
         <div className="card overflow-x-auto"><table className="w-full text-sm"><thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="p-2">Ảnh</th><th>Tên</th><th>Giá bán</th><th>SL</th><th>Trạng thái</th><th /></tr></thead><tbody>{list.map((p) => (
           <tr key={p.id} className="cursor-pointer border-t" onClick={(e) => { if (!e.target.closest('a,button')) nav(`/products/${p.id}`) }}>
             <td className="p-2"><Link to={`/products/${p.id}`} className="block h-10 w-10 overflow-hidden rounded bg-slate-100">{coverOf(p) && <img src={coverOf(p)} className="h-full w-full object-cover" />}</Link></td>
-            <td><Link to={`/products/${p.id}`} className="hover:underline">{p.name || 'Chưa đặt tên'}</Link>{p.brand && <span className="text-xs text-slate-500"> · {p.brand}</span>}{!!p.product_tags?.length && <div className="text-xs text-slate-400">{p.product_tags.map((t) => '#' + t.tags?.name).join(' ')}</div>}</td><td>{money(p.sale_price)}</td><td>{p.quantity}</td><td><StatusBadge p={p} /></td>
+            <td><Link to={`/products/${p.id}`} className="hover:underline">{p.code}</Link>{p.brand && <span className="text-xs text-slate-500"> · {p.brand}</span>}{!!p.product_tags?.length && <div className="text-xs text-slate-400">{p.product_tags.map((t) => '#' + t.tags?.name).join(' ')}</div>}</td><td>{money(p.sale_price)}</td><td>{p.quantity}</td><td><StatusBadge p={p} /></td>
             <td className="space-x-2 pr-2 text-right"><button className="text-blue-600" onClick={(e) => toggle(e, p)}>{p.status === 'sold' ? 'Chưa bán' : 'Đã bán'}</button><button className="text-red-600" onClick={(e) => del(e, p)}>Xóa</button></td></tr>))}</tbody></table></div>
       )}
       {bulk && <Modal title="Thêm nhiều sản phẩm" onClose={() => !progress && setBulk(false)}><BulkAddForm progress={progress} onSubmit={bulkCreate} /></Modal>}

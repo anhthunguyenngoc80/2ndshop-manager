@@ -1,5 +1,7 @@
 import { orderRepository as repo } from '../repositories/orderRepository'
 import { sum } from '../utils/format'
+import { productRepository } from '../repositories/productRepository'
+import { buildCodeMap } from '../utils/productCode'
 
 export const orderTotal = (items) => sum(items, (i) => i.quantity * i.unit_price)
 export const paymentStatusOf = (total, paid) => (paid <= 0 ? 'unpaid' : paid >= total ? 'paid' : 'partial')
@@ -11,7 +13,11 @@ const header = (f, total) => ({
   payment_status: paymentStatusOf(total, Number(f.amount_paid) || 0),
 })
 export const orderService = {
-  list: () => repo.list(),
+  async list() {
+    const [rows, ids] = await Promise.all([repo.list(), productRepository.listIds()])
+    const map = buildCodeMap(ids)
+    return rows.map((o) => ({ ...o, order_items: (o.order_items || []).map((i) => ({ ...i, products: { ...i.products, code: map.get(i.product_id) } })) }))
+  },
   history: (id) => repo.history(id),
   async create(f) {
     if (!f.items.length) throw new Error('Đơn hàng cần ít nhất 1 sản phẩm')

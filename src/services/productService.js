@@ -20,9 +20,8 @@ export function filterProducts(list, { search = '', status = 'all', tag = 'all',
     oldest: (a, b) => new Date(a.created_at) - new Date(b.created_at),
     priceAsc: (a, b) => (a.sale_price || 0) - (b.sale_price || 0),
     priceDesc: (a, b) => (b.sale_price || 0) - (a.sale_price || 0),
-    name: (a, b) => (a.name || '').localeCompare(b.name || '', 'vi'),
   }
-  return list.filter((p) => (status === 'all' || p.status === status) && (tag === 'all' || (p.product_tags || []).some((t) => t.tag_id === tag)) && (!q || (p.name || '').toLowerCase().includes(q) || (p.brand || '').toLowerCase().includes(q) || (p.code || '').toLowerCase().includes(q))).sort(sorters[sort])
+  return list.filter((p) => (status === 'all' || p.status === status) && (tag === 'all' || (p.product_tags || []).some((t) => t.tag_id === tag)) && (!q || (p.brand || '').toLowerCase().includes(q) || (p.code || '').toLowerCase().includes(q))).sort(sorters[sort])
 }
 async function uploadAll(productId, files, startPos) {
   const rows = []
@@ -44,7 +43,7 @@ export const productService = {
     return p
   },
   /** Thêm nhiều sản phẩm cùng lúc: cứ `perProduct` ảnh thành 1 sản phẩm, dùng chung giá/danh mục… */
-  async createBulk({ files, perProduct = 1, fields = {}, namePrefix = '', onProgress }) {
+  async createBulk({ files, perProduct = 1, fields = {}, onProgress }) {
     const groups = chunk(files, Math.max(1, perProduct))
     const base = Date.now(), failedFiles = []
     let done = 0, next = 0, failedGroups = 0
@@ -54,7 +53,7 @@ export const productService = {
         try {
           const prepared = await Promise.all(groups[i].map((f) => compressImage(f)))
           // created_at tăng dần theo thứ tự chọn → ảnh đầu tiên có mã nhỏ nhất
-          await productService.create({ ...fields, name: namePrefix ? `${namePrefix} ${i + 1}` : '', created_at: new Date(base - (groups.length - 1 - i) * 1000).toISOString(), files: prepared })
+          await productService.create({ ...fields, created_at: new Date(base - (groups.length - 1 - i) * 1000).toISOString(), files: prepared })
         } catch (e) { console.error(e); failedGroups++; failedFiles.push(...groups[i]) }
         onProgress?.(++done, groups.length)
       }

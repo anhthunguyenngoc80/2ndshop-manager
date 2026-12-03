@@ -18,7 +18,7 @@ export default function ProductForm({ initial, withFiles, submitting, onSubmit }
   const addFiles = (e) => { setFiles((s) => [...s, ...e.target.files]); e.target.value = '' }
   const submit = (e) => {
     e.preventDefault()
-    const { id, created_at, user_id, product_media, product_tags, ...fields } = f
+    const { id, created_at, user_id, code, product_media, product_tags, ...fields } = f
     onSubmit({ ...fields, files })
   }
   return (
@@ -39,7 +39,6 @@ export default function ProductForm({ initial, withFiles, submitting, onSubmit }
       {text('sale_price', 'Giá bán (₫)', 'number')}
       <button type="button" className="text-sm text-blue-600" onClick={() => setMore(!more)}>{more ? 'Ẩn thông tin thêm' : 'Thêm thông tin chi tiết'}</button>
       {more && <div className="space-y-3">
-        {text('name', 'Tên sản phẩm')}
         <div className="grid grid-cols-2 gap-2">{text('category', 'Danh mục')}{text('brand', 'Thương hiệu (brand)')}{text('cost_price', 'Giá nhập (₫)', 'number')}{text('material', 'Chất liệu')}{text('color', 'Màu sắc')}{text('size', 'Kích thước')}{text('quantity', 'Số lượng', 'number')}</div>
         <TagPicker value={f.tag_ids} onChange={(v) => setF((s) => ({ ...s, tag_ids: v }))} />
         <div className="space-y-2">
@@ -60,7 +59,7 @@ export default function ProductForm({ initial, withFiles, submitting, onSubmit }
         <Field label="Ý tưởng phối đồ / nội dung"><textarea className="input" rows={2} value={f.styling_ideas ?? ''} onChange={set('styling_ideas')} /></Field>
       </div>}
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!f.is_published} onChange={(e) => setF((s) => ({ ...s, is_published: e.target.checked }))} />Đăng bán cho khách xem</label>
-      <button className="btn-primary w-full" disabled={submitting || (withFiles && !files.length && !f.sale_price && !f.name)}>{submitting ? 'Đang lưu…' : 'Lưu'}</button>
+      <button className="btn-primary w-full" disabled={submitting || (withFiles && !files.length && !f.sale_price)}>{submitting ? 'Đang lưu…' : 'Lưu'}</button>
     </form>
   )
 }

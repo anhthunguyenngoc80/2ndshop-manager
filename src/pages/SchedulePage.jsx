@@ -47,7 +47,7 @@ export default function SchedulePage() {
                   <div className={iso === toISODate(new Date()) ? 'font-bold text-blue-600' : ''}>{d.getDate()}</div>
                   {items.map((s) => (
                     <div key={s.id} onClick={(e) => { e.stopPropagation(); setForm({ id: s.id, initial: s }) }} className={`mt-1 flex items-center gap-1 rounded bg-slate-100 p-0.5 ${s.status === 'cancelled' ? 'line-through opacity-50' : ''} ${s.status === 'posted' ? 'bg-green-100' : ''}`}>
-                      {thumb(s) && <img src={thumb(s)} className="h-5 w-5 rounded object-cover" />}<span className="truncate">{s.products?.name || 'SP'}</span>
+                      {thumb(s) && <img src={thumb(s)} className="h-5 w-5 rounded object-cover" />}<span className="truncate">{s.products?.code || 'SP'}</span>
                     </div>))}
                 </div>)
             })}
@@ -57,13 +57,13 @@ export default function SchedulePage() {
         !schedules?.length ? <Empty text="Chưa có lịch đăng" /> : <div className="card divide-y">{schedules.map((s) => (
           <button key={s.id} className="flex w-full items-center gap-3 p-3 text-left" onClick={() => setForm({ id: s.id, initial: s })}>
             <div className="h-12 w-12 overflow-hidden rounded bg-slate-100">{thumb(s) && <img src={thumb(s)} className="h-full w-full object-cover" />}</div>
-            <div className="flex-1"><div className="text-sm font-medium">{s.products?.name || 'SP'}</div><div className="text-xs text-slate-500">{dateVN(s.scheduled_date)} {s.caption && `· ${s.caption}`}</div></div>
+            <div className="flex-1"><div className="text-sm font-medium">{s.products?.code || 'SP'}</div><div className="text-xs text-slate-500">{dateVN(s.scheduled_date)} {s.caption && `· ${s.caption}`}</div></div>
             <Badge tone={s.status === 'posted' ? 'green' : s.status === 'cancelled' ? 'red' : 'amber'}>{SCHEDULE_STATUS[s.status]}</Badge>
           </button>))}</div>
       ) : (
         !unscheduled.length ? <Empty text="Tất cả sản phẩm đã được lên lịch" /> : <div className="grid grid-cols-3 gap-2 md:grid-cols-6">{unscheduled.map((p) => (
           <button key={p.id} className="card overflow-hidden text-left" onClick={() => setForm({ initial: { product_id: p.id, scheduled_date: toISODate(new Date()) } })}>
-            <div className="aspect-square bg-slate-100">{coverOf(p) && <img src={coverOf(p)} className="h-full w-full object-cover" />}</div><div className="truncate p-1 text-xs">{p.name || 'Chưa đặt tên'}</div>
+            <div className="aspect-square bg-slate-100">{coverOf(p) && <img src={coverOf(p)} className="h-full w-full object-cover" />}</div><div className="truncate p-1 text-xs">{p.code}</div>
           </button>))}</div>
       )}
       {form && <Modal title={form.id ? 'Sửa lịch đăng' : 'Lên lịch đăng'} onClose={() => setForm(null)}><ScheduleForm initial={form.initial} products={products || []} submitting={saving} onSubmit={save} onDelete={form.id && del} /></Modal>}

@@ -18,11 +18,10 @@ export const sortedItemImages = (item) => [...(item.outfit_item_images || [])].s
 const itemPaths = (items) => (items || []).flatMap((i) => (i.outfit_item_images || []).map((m) => m.storage_path))
 
 const clean = (f) => {
-  const name = (f.name || '').trim()
   const type = f.discount_type === 'amount' ? 'amount' : 'percent'
   let value = Math.max(0, Number(f.discount_value) || 0)
   if (type === 'percent') value = Math.min(100, value)
-  return { name: name || null, note: f.note?.trim() || null, discount_type: type, discount_value: value }
+  return { note: f.note?.trim() || null, discount_type: type, discount_value: value }
 }
 const folder = (outfitId) => `outfits/${outfitId}` // lưu trong bucket product-media: {user}/outfits/{id}/…
 async function uploadImages(outfitId, files, startPos) {

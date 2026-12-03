@@ -55,7 +55,7 @@ export default function ProductDetailPage() {
 
         {/* Bên phải: thông tin */}
         <div className="space-y-4">
-          <div className="flex items-start justify-between gap-2"><h1 className="text-xl font-bold">{p.name || 'Chưa đặt tên'}</h1><Badge tone={p.status === 'sold' ? 'green' : 'amber'}>{PRODUCT_STATUS[p.status]}</Badge></div>
+          <div className="flex items-start justify-between gap-2"><h1 className="text-xl font-bold">{p.code}</h1><Badge tone={p.status === 'sold' ? 'green' : 'amber'}>{PRODUCT_STATUS[p.status]}</Badge></div>
           <div className="text-2xl font-bold">{money(p.sale_price)}</div>
           {!!rows.length && <div className="card divide-y">{rows.map(([k, v]) => <Row key={k} k={k} v={v} />)}</div>}
           {!!measurements.length && <div><div className="mb-1 text-sm font-semibold">Số đo</div><div className="card divide-y">{measurements.map((m, i) => <Row key={i} k={m.label} v={m.value} />)}</div></div>}

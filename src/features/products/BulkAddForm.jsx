@@ -7,7 +7,7 @@ import { chunk } from '../../services/productService'
 /** onSubmit({ files, perProduct, namePrefix, fields }) phải trả về danh sách file lỗi (để thử lại). */
 export default function BulkAddForm({ progress, onSubmit }) {
   const [files, setFiles] = useState([])
-  const [f, setF] = useState({ perProduct: 1, sale_price: '', namePrefix: '', category: '', brand: '', tag_ids: [], cost_price: '', quantity: 1, is_published: false })
+  const [f, setF] = useState({ perProduct: 1, sale_price: '', category: '', brand: '', tag_ids: [], cost_price: '', quantity: 1, is_published: false })
   const busy = !!progress
   const previews = useMemo(() => files.map((x) => ({ x, url: URL.createObjectURL(x) })), [files])
   useEffect(() => () => previews.forEach((p) => URL.revokeObjectURL(p.url)), [previews])
@@ -17,8 +17,8 @@ export default function BulkAddForm({ progress, onSubmit }) {
   const text = (k, label, type = 'text', extra = {}) => <Field label={label}><input className="input" type={type} value={f[k]} onChange={set(k)} disabled={busy} {...extra} /></Field>
   const submit = async (e) => {
     e.preventDefault()
-    const { perProduct, namePrefix, ...fields } = f
-    const left = await onSubmit({ files, perProduct: per, namePrefix: namePrefix.trim(), fields })
+    const { perProduct, ...fields } = f
+    const left = await onSubmit({ files, perProduct: per, fields })
     setFiles(left || [])
   }
   const last = files.length % per
@@ -31,7 +31,6 @@ export default function BulkAddForm({ progress, onSubmit }) {
       <div className="grid grid-cols-2 gap-2">
         {text('perProduct', 'Số ảnh / 1 sản phẩm', 'number', { min: 1 })}
         {text('sale_price', 'Giá bán chung (₫)', 'number', { min: 0 })}
-        {text('namePrefix', 'Tên chung (tự đánh số)')}
         {text('category', 'Danh mục')}
         {text('brand', 'Thương hiệu (brand)')}
         {text('cost_price', 'Giá nhập chung (₫)', 'number', { min: 0 })}

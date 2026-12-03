@@ -7,32 +7,30 @@ import { coverOf, money, sum } from '../../utils/format'
 const DISCOUNT = { percent: 'Giảm theo %', amount: 'Giảm số tiền (₫)' }
 /** Tạo / sửa set: chọn sản phẩm có sẵn, ảnh mẫu mặc set, giảm giá khi mua theo set. */
 export default function OutfitForm({ initial, products, submitting, onSubmit }) {
-  const [f, setF] = useState({ name: initial?.name || '', note: initial?.note || '', discount_type: initial?.discount_type || 'percent', discount_value: initial?.discount_value ?? 0 })
+  const [f, setF] = useState({ note: initial?.note || '', discount_type: initial?.discount_type || 'percent', discount_value: initial?.discount_value ?? 0 })
   const [ids, setIds] = useState((initial?.outfit_items || []).map((i) => i.product_id))
   const [files, setFiles] = useState([]), [removed, setRemoved] = useState([]), [q, setQ] = useState('')
   const previews = useMemo(() => files.map((x) => ({ x, url: URL.createObjectURL(x) })), [files])
   useEffect(() => () => previews.forEach((p) => URL.revokeObjectURL(p.url)), [previews])
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }))
   const byId = Object.fromEntries(products.map((p) => [p.id, p]))
-  const shown = products.filter((p) => !q || (p.name || '').toLowerCase().includes(q.toLowerCase()) || (p.code || '').toLowerCase().includes(q.toLowerCase()))
+  const shown = products.filter((p) => !q || (p.code || '').toLowerCase().includes(q.toLowerCase()))
   const { total, discount, final } = applyDiscount(sum(ids, (id) => byId[id]?.sale_price || 0), f.discount_type, f.discount_value)
   const toggle = (id) => setIds((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))
   const oldImages = sortedImages(initial || {}).filter((m) => !removed.includes(m.id))
   const submit = (e) => { e.preventDefault(); onSubmit({ ...f, product_ids: ids, files, remove_image_ids: removed }) }
   return (
     <form onSubmit={submit} className="space-y-3">
-      <Field label="Tên set (không bắt buộc)"><input className="input" value={f.name} onChange={set('name')} placeholder="Để trống sẽ dùng mã set tự động" /></Field>
       <Field label="Ghi chú / ý tưởng"><textarea className="input" rows={2} value={f.note} onChange={set('note')} /></Field>
 
       <div className="space-y-2">
         <div className="text-xs font-medium text-slate-500">Chọn sản phẩm cho set ({ids.length} đã chọn)</div>
-        <input className="input" placeholder="Tìm theo mã hoặc tên sản phẩm…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className="input" placeholder="Tìm theo mã sản phẩm…" value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="grid max-h-60 grid-cols-3 gap-2 overflow-y-auto rounded-lg border p-2 sm:grid-cols-4">
           {shown.map((p) => (
             <button type="button" key={p.id} onClick={() => toggle(p.id)} className={`relative overflow-hidden rounded-lg border-2 text-left ${ids.includes(p.id) ? 'border-slate-900' : 'border-transparent'} ${p.status === 'sold' ? 'opacity-50' : ''}`}>
               <div className="aspect-square bg-slate-100">{coverOf(p) && <img src={coverOf(p)} className="h-full w-full object-cover" loading="lazy" />}</div>
-              {p.code && <div className="px-1 pt-0.5 text-[10px] text-slate-400">{p.code}</div>}
-              <div className="truncate px-1 text-[11px]">{p.name || 'Chưa đặt tên'}</div>
+              <div className="truncate px-1 pt-0.5 text-[11px] font-medium">{p.code}</div>
               <div className="px-1 pb-1 text-[11px] font-semibold">{money(p.sale_price)}</div>
               {ids.includes(p.id) && <span className="absolute right-1 top-1 rounded-full bg-slate-900 p-0.5 text-white"><Check size={12} /></span>}
             </button>))}

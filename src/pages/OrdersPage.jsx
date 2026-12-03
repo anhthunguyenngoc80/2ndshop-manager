@@ -37,7 +37,7 @@ export default function OrdersPage() {
         return (
           <div key={o.id} className="card space-y-2 p-3">
             <div className="flex items-start justify-between"><div><div className="font-semibold">{o.customer_name}</div><div className="text-xs text-slate-500">{o.code} · {dateVN(o.created_at)} · {o.phone}</div></div><Badge tone={tone[o.status]}>{ORDER_STATUS[o.status]}</Badge></div>
-            <div className="text-xs text-slate-500">{o.order_items.map((i) => `${i.products?.name || 'SP'} ×${i.quantity}`).join(', ')}</div>
+            <div className="text-xs text-slate-500">{o.order_items.map((i) => `${i.products?.code || 'SP'} ×${i.quantity}`).join(', ')}</div>
             <div className="flex justify-between text-sm"><span>Tổng <b>{money(total)}</b></span><span>Còn thu <b>{money(Math.max(total - o.amount_paid, 0))}</b></span></div>
             <Badge tone={o.payment_status === 'paid' ? 'green' : 'amber'}>{PAYMENT_STATUS[o.payment_status]}</Badge>
             <div className="flex gap-2">

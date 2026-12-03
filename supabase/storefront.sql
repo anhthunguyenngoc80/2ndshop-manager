@@ -45,7 +45,7 @@ begin
   select coalesce(jsonb_agg(t.item order by t.sold, t.created desc), '[]'::jsonb) into items from (
     select p.created_at as created, (p.status = 'sold') as sold,
       jsonb_strip_nulls(jsonb_build_object(
-        'id', p.id, 'name', p.name, 'status', p.status,
+        'id', p.id, 'code', 'SP' || lpad(p.rn::text, 4, '0'), 'status', p.status,
         'in_stock', (p.status = 'available' and p.quantity > 0),
         'sale_price', case when coalesce((vf->>'sale_price')::boolean, false) then p.sale_price end,
         'category', case when coalesce((vf->>'category')::boolean, false) then p.category end,
@@ -60,7 +60,7 @@ begin
         'media', coalesce((select jsonb_agg(jsonb_build_object('url', m.url, 'type', m.media_type) order by m.position)
                            from product_media m where m.product_id = p.id), '[]'::jsonb)
       )) as item
-    from products p where p.user_id = s.user_id and p.is_published
+    from (select pp.*, row_number() over (order by pp.created_at, pp.id) as rn from products pp where pp.user_id = s.user_id) p where p.is_published
   ) t;
   return jsonb_build_object(
     'shop', jsonb_build_object('name', s.shop_name, 'intro', s.intro, 'phone', s.contact_phone,

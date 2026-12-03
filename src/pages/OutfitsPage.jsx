@@ -33,8 +33,7 @@ export default function OutfitsPage() {
                   : <div className="grid h-full grid-cols-2 grid-rows-2">{items.slice(0, 4).map((i) => <div key={i.id} className="overflow-hidden bg-slate-200">{coverOf(i.products) && <img src={coverOf(i.products)} className="h-full w-full object-cover" />}</div>)}</div>}
               </div>
               <div className="space-y-1 p-2">
-                <div className="truncate text-sm font-medium">{o.name || o.code}</div>
-                {o.name && <div className="text-[11px] text-slate-400">{o.code}</div>}
+                <div className="truncate text-sm font-medium">{o.code}</div>
                 <div className="text-xs text-slate-500">{items.length} sản phẩm</div>
                 <div className="flex flex-wrap items-baseline gap-x-2"><span className="text-sm font-semibold">{money(final)}</span>{discount > 0 && <span className="text-xs text-slate-400 line-through">{money(total)}</span>}</div>
                 {soldCount > 0 && <Badge tone="amber">{soldCount} sản phẩm đã bán</Badge>}

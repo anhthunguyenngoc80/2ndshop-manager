@@ -5,7 +5,7 @@ import { Empty } from '../../components/ui'
 export default function ShopHomePage() {
   const { shop, products } = useOutletContext()
   const nav = useNavigate()
-  const slides = products.filter((p) => p.in_stock).map((p) => ({ id: p.id, name: p.name || 'Sản phẩm', image: p.media?.find((m) => m.type === 'image')?.url })).filter((s) => s.image).slice(0, 8)
+  const slides = products.filter((p) => p.in_stock).map((p) => ({ id: p.id, name: p.code || 'Sản phẩm', image: p.media?.find((m) => m.type === 'image')?.url })).filter((s) => s.image).slice(0, 8)
   return (
     <div className="space-y-5">
       {shop.intro && <p className="text-sm text-slate-600">{shop.intro}</p>}

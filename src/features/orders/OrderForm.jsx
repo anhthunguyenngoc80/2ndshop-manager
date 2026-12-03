@@ -10,7 +10,7 @@ export default function OrderForm({ order, products, submitting, onSubmit }) {
   const [f, setF] = useState({
     customer_name: order?.customer_name || '', phone: order?.phone || '', address: order?.address || '', note: order?.note || '',
     payment_method: order?.payment_method || 'cod', amount_paid: order?.amount_paid || 0,
-    items: (order?.order_items || []).map((i) => ({ product_id: i.product_id, name: i.products?.name, quantity: i.quantity, unit_price: i.unit_price, unit_cost: i.unit_cost })),
+    items: (order?.order_items || []).map((i) => ({ product_id: i.product_id, name: i.products?.code, quantity: i.quantity, unit_price: i.unit_price, unit_cost: i.unit_cost })),
   })
   const [pick, setPick] = useState('')
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }))
@@ -19,7 +19,7 @@ export default function OrderForm({ order, products, submitting, onSubmit }) {
     const p = products.find((x) => x.id === pick); if (!p) return
     setF((s) => s.items.some((i) => i.product_id === p.id)
       ? { ...s, items: s.items.map((i) => (i.product_id === p.id ? { ...i, quantity: i.quantity + 1 } : i)) }
-      : { ...s, items: [...s.items, { product_id: p.id, name: p.name || 'Chưa đặt tên', quantity: 1, unit_price: p.sale_price || 0, unit_cost: p.cost_price }] })
+      : { ...s, items: [...s.items, { product_id: p.id, name: p.code, quantity: 1, unit_price: p.sale_price || 0, unit_cost: p.cost_price }] })
     setPick('')
   }
   const setQty = (id, q) => setF((s) => ({ ...s, items: s.items.map((i) => (i.product_id === id ? { ...i, quantity: Math.max(1, Number(q) || 1) } : i)) }))
@@ -36,7 +36,7 @@ export default function OrderForm({ order, products, submitting, onSubmit }) {
             <input disabled={locked} type="number" min="1" className="input !w-16" value={i.quantity} onChange={(e) => setQty(i.product_id, e.target.value)} />
             {!locked && <button type="button" onClick={() => setF((s) => ({ ...s, items: s.items.filter((x) => x.product_id !== i.product_id) }))}><Trash2 size={16} className="text-red-500" /></button>}
           </div>))}
-        {!locked && <div className="mt-2 flex gap-2"><select className="input" value={pick} onChange={(e) => setPick(e.target.value)}><option value="">Chọn sản phẩm…</option>{products.map((p) => <option key={p.id} value={p.id}>{p.name || 'Chưa đặt tên'} — {money(p.sale_price)}</option>)}</select><button type="button" className="btn-outline" onClick={addItem}>Thêm</button></div>}
+        {!locked && <div className="mt-2 flex gap-2"><select className="input" value={pick} onChange={(e) => setPick(e.target.value)}><option value="">Chọn sản phẩm…</option>{products.map((p) => <option key={p.id} value={p.id}>{p.code} — {money(p.sale_price)}</option>)}</select><button type="button" className="btn-outline" onClick={addItem}>Thêm</button></div>}
       </div>
       <Field label="Số tiền đã thanh toán (₫)"><input className="input" type="number" min="0" value={f.amount_paid} onChange={set('amount_paid')} /></Field>
       <div className="card space-y-1 bg-slate-50 p-3 text-sm">

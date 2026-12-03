@@ -51,7 +51,7 @@ export default function OutfitDetailPage() {
         {/* Phải: tên, giảm giá, giá set */}
         <div className="space-y-4">
           <div className="flex items-start justify-between gap-2">
-            <div><h1 className="text-xl font-bold">{o.name || o.code}</h1><div className="text-sm text-slate-500">{o.name ? `${o.code} · ` : ''}{items.length} sản phẩm</div></div>
+            <div><h1 className="text-xl font-bold">{o.code}</h1><div className="text-sm text-slate-500">{items.length} sản phẩm</div></div>
             <div className="flex gap-2"><button className="btn-outline" onClick={() => setEdit(true)}><Pencil size={16} />Sửa</button><button className="btn-outline text-red-600" onClick={del} aria-label="Xóa set"><Trash2 size={16} /></button></div>
           </div>
           {o.note && <p className="text-sm text-slate-600">{o.note}</p>}
@@ -79,7 +79,7 @@ export default function OutfitDetailPage() {
                 <div className="flex items-center gap-3">
                   <button className="h-16 w-16 shrink-0 cursor-zoom-in overflow-hidden rounded-lg bg-slate-100" onClick={() => cover && view([cover])}>{cover && <img src={cover} className="h-full w-full object-cover" />}</button>
                   <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex items-center gap-1"><span className="truncate text-sm font-medium">{p?.name || 'Chưa đặt tên'}</span>{p?.code && <span className="text-[11px] text-slate-400">{p.code}</span>}{p?.status === 'sold' && <Badge tone="amber">Đã bán</Badge>}</div>
+                    <div className="flex items-center gap-1"><span className="truncate text-sm font-medium">{p?.code}</span>{p?.status === 'sold' && <Badge tone="amber">Đã bán</Badge>}</div>
                     <PriceInput value={p?.sale_price} onSave={(v) => act(() => outfitService.updateProductPrice(p.id, v), 'Đã cập nhật giá')} />
                   </div>
                   {afterImgs.length > 0 && <>
@@ -98,7 +98,7 @@ export default function OutfitDetailPage() {
       </div>
 
       {edit && <Modal title="Sửa set" onClose={() => !saving && setEdit(false)}><OutfitForm initial={o} products={products || []} submitting={saving} onSubmit={saveEdit} /></Modal>}
-      {after && <Modal title={`Biến đổi: ${after.products?.name || 'sản phẩm'}`} onClose={() => !saving && setAfter(null)}><AfterForm item={after} submitting={saving} onSubmit={saveAfter} onClear={async () => { if (await act(() => outfitService.clearAfter(after), 'Đã xóa biến đổi')) setAfter(null) }} /></Modal>}
+      {after && <Modal title={`Biến đổi: ${after.products?.code || 'sản phẩm'}`} onClose={() => !saving && setAfter(null)}><AfterForm item={after} submitting={saving} onSubmit={saveAfter} onClear={async () => { if (await act(() => outfitService.clearAfter(after), 'Đã xóa biến đổi')) setAfter(null) }} /></Modal>}
       {viewer && <ImageViewer items={viewer.items} index={viewer.index} onChange={(i) => setViewer({ ...viewer, index: i })} onClose={() => setViewer(null)} />}
     </div>
   )

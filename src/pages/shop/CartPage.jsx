@@ -11,7 +11,7 @@ export default function CartPage() {
   const cart = useCart()
   const [contact, setContact] = useState(false)
   const lines = cart.items.map((c) => ({ ...c, p: products.find((x) => x.id === c.id) }))
-  const valid = lines.filter((l) => l.p?.in_stock).map((l) => ({ id: l.id, name: l.p.name || 'Sản phẩm', price: l.p.sale_price, qty: l.qty }))
+  const valid = lines.filter((l) => l.p?.in_stock).map((l) => ({ id: l.id, name: l.p.code || 'Sản phẩm', price: l.p.sale_price, qty: l.qty }))
   const priced = valid.length > 0 && valid.every((i) => i.price != null)
   const total = valid.reduce((s, i) => s + (i.price || 0) * i.qty, 0)
   return (
@@ -22,7 +22,7 @@ export default function CartPage() {
           <div key={l.id} className="flex items-center gap-3 p-3">
             <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-slate-100">{l.p?.media?.find((m) => m.type === 'image') && <img src={l.p.media.find((m) => m.type === 'image').url} className="h-full w-full object-cover" />}</div>
             <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-medium">{l.p?.name || 'Sản phẩm'}</div>
+              <div className="truncate text-sm font-medium">{l.p?.code || 'Sản phẩm'}</div>
               {l.p?.in_stock ? (l.p.sale_price != null && <div className="text-sm">{money(l.p.sale_price)}</div>) : <div className="text-xs text-red-600">Không còn bán — hãy xóa khỏi giỏ</div>}
               {l.p?.in_stock && <div className="mt-1 flex items-center gap-2"><button className="btn-outline !p-1" onClick={() => cart.setQty(l.id, l.qty - 1)}><Minus size={14} /></button><span className="w-6 text-center text-sm">{l.qty}</span><button className="btn-outline !p-1" onClick={() => cart.setQty(l.id, l.qty + 1)}><Plus size={14} /></button></div>}
             </div>
