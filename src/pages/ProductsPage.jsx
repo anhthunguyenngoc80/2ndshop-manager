@@ -10,6 +10,7 @@ import { Spinner, Empty, Badge, Modal, Select, PageHeader } from '../components/
 import ProductForm from '../features/products/ProductForm'
 import BulkAddForm from '../features/products/BulkAddForm'
 import { money, coverOf, confirmDelete } from '../utils/format'
+import { parseColors } from '../utils/colors'
 import { PRODUCT_STATUS, SORT_OPTIONS, PRODUCT_COLORS } from '../utils/constants'
 
 export default function ProductsPage() {
@@ -29,7 +30,7 @@ export default function ProductsPage() {
   useEffect(() => { if (tags && q.tag !== 'all' && !tags.some((t) => t.id === q.tag)) setQ((s) => ({ ...s, tag: 'all' })) }, [tags, q.tag])
   const list = useMemo(() => filterProducts(data || [], q), [data, q])
   const colorOptions = useMemo(() => {
-    const extra = [...new Set((data || []).map((p) => p.color).filter((c) => c && !PRODUCT_COLORS.some((x) => x.value === c)))] // màu cũ nhập tay
+    const extra = [...new Set((data || []).flatMap((p) => parseColors(p.color)).filter((c) => !PRODUCT_COLORS.some((x) => x.value === c)))] // màu cũ nhập tay
     return { all: 'Tất cả màu', ...Object.fromEntries([...PRODUCT_COLORS.map((c) => c.value), ...extra].map((v) => [v, v])) }
   }, [data])
   const sold = (data || []).filter((p) => p.status === 'sold').length

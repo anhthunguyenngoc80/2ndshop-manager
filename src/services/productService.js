@@ -1,6 +1,7 @@
 import { productRepository as repo } from '../repositories/productRepository'
 import { emptyToNull, sortedMedia } from '../utils/format'
 import { compressImage } from '../utils/image'
+import { parseColors } from '../utils/colors'
 import { assignCodes, buildCodeMap } from '../utils/productCode'
 import { tagRepository as tagRepo } from '../repositories/tagRepository'
 
@@ -21,7 +22,7 @@ export function filterProducts(list, { search = '', status = 'all', tag = 'all',
     priceAsc: (a, b) => (a.sale_price || 0) - (b.sale_price || 0),
     priceDesc: (a, b) => (b.sale_price || 0) - (a.sale_price || 0),
   }
-  return list.filter((p) => (color === 'all' || p.color === color) && (status === 'all' || p.status === status) && (tag === 'all' || (p.product_tags || []).some((t) => t.tag_id === tag)) && (!q || (p.brand || '').toLowerCase().includes(q) || (p.code || '').toLowerCase().includes(q))).sort(sorters[sort])
+  return list.filter((p) => (color === 'all' || parseColors(p.color).includes(color)) && (status === 'all' || p.status === status) && (tag === 'all' || (p.product_tags || []).some((t) => t.tag_id === tag)) && (!q || (p.brand || '').toLowerCase().includes(q) || (p.code || '').toLowerCase().includes(q))).sort(sorters[sort])
 }
 async function uploadAll(productId, files, startPos) {
   const rows = []
