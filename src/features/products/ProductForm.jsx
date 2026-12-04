@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react'
 import { Camera, Image as ImageIcon, X } from 'lucide-react'
 import { Field, Select } from '../../components/ui'
 import TagPicker from './TagPicker'
+import ColorPicker from '../../components/ColorPicker'
 import { PRODUCT_STATUS } from '../../utils/constants'
 
 const EMPTY = { name: '', sale_price: '', category: '', cost_price: '', material: '', color: '', size: '', quantity: 1, status: 'available', is_published: false, brand: '', tag_ids: [], measurements: [], supplier: '', note: '', styling_ideas: '' }
@@ -39,7 +40,8 @@ export default function ProductForm({ initial, withFiles, submitting, onSubmit }
       {text('sale_price', 'Giá bán (₫)', 'number')}
       <button type="button" className="text-sm text-blue-600" onClick={() => setMore(!more)}>{more ? 'Ẩn thông tin thêm' : 'Thêm thông tin chi tiết'}</button>
       {more && <div className="space-y-3">
-        <div className="grid grid-cols-2 gap-2">{text('category', 'Danh mục')}{text('brand', 'Thương hiệu (brand)')}{text('cost_price', 'Giá nhập (₫)', 'number')}{text('material', 'Chất liệu')}{text('color', 'Màu sắc')}{text('size', 'Kích thước')}{text('quantity', 'Số lượng', 'number')}</div>
+        <div className="grid grid-cols-2 gap-2">{text('category', 'Danh mục')}{text('brand', 'Thương hiệu (brand)')}{text('cost_price', 'Giá nhập (₫)', 'number')}{text('material', 'Chất liệu')}{text('size', 'Kích thước')}{text('quantity', 'Số lượng', 'number')}</div>
+        <ColorPicker value={f.color || ''} onChange={(v) => setF((s) => ({ ...s, color: v }))} />
         <TagPicker value={f.tag_ids} onChange={(v) => setF((s) => ({ ...s, tag_ids: v }))} />
         <div className="space-y-2">
           <div className="text-xs font-medium text-slate-500">Số đo (tự thêm: dài, rộng, V1, V2…)</div>

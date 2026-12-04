@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { useAsync } from '../hooks/useAsync'
 import { groupService, sortedGroupItems } from '../services/groupService'
@@ -31,6 +32,7 @@ function GroupCard({ g, onClick }) {
 }
 
 export default function SchedulePage() {
+  const nav = useNavigate()
   const { data: groups, loading, reload } = useAsync(groupService.list)
   const { data: products } = useAsync(productService.list)
   const [tab, setTab] = useState('groups'), [view, setView] = useState('month'), [cursor, setCursor] = useState(new Date())
@@ -54,7 +56,7 @@ export default function SchedulePage() {
       <PageHeader title="Lịch đăng"><button className="btn-primary" onClick={() => setForm({})}><Plus size={16} />Tạo nhóm</button></PageHeader>
       <div className="mb-3 flex gap-2 text-sm">{[['groups', 'Nhóm sản phẩm'], ['calendar', 'Lịch']].map(([k, l]) => <button key={k} className={tab === k ? 'btn-primary' : 'btn-outline'} onClick={() => setTab(k)}>{l}</button>)}</div>
       {loading ? <Spinner /> : tab === 'groups' ? (
-        !groups?.length ? <Empty text="Chưa có nhóm sản phẩm. Nhấn Tạo nhóm để bắt đầu." /> : <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{groups.map((g) => <GroupCard key={g.id} g={g} onClick={() => setForm({ group: g })} />)}</div>
+        !groups?.length ? <Empty text="Chưa có nhóm sản phẩm. Nhấn Tạo nhóm để bắt đầu." /> : <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{groups.map((g) => <GroupCard key={g.id} g={g} onClick={() => nav(`/groups/${g.id}`)} />)}</div>
       ) : (
         <>
           <div className="mb-2 flex items-center justify-between"><button onClick={() => shift(-1)}><ChevronLeft /></button><div className="flex items-center gap-2"><b>{title}</b><button className="btn-outline !py-0.5 text-xs" onClick={() => setView(view === 'month' ? 'week' : 'month')}>{view === 'month' ? 'Xem tuần' : 'Xem tháng'}</button></div><button onClick={() => shift(1)}><ChevronRight /></button></div>
@@ -68,7 +70,7 @@ export default function SchedulePage() {
                   {items.map((g) => {
                     const first = sortedGroupItems(g)[0]
                     return (
-                      <div key={g.id} onClick={(e) => { e.stopPropagation(); setForm({ group: g }) }} className={`mt-1 flex items-center gap-1 rounded p-0.5 ${g.status === 'posted' ? 'bg-green-100' : 'bg-slate-100'} ${g.status === 'cancelled' ? 'line-through opacity-50' : ''}`}>
+                      <div key={g.id} onClick={(e) => { e.stopPropagation(); nav(`/groups/${g.id}`) }} className={`mt-1 flex items-center gap-1 rounded p-0.5 ${g.status === 'posted' ? 'bg-green-100' : 'bg-slate-100'} ${g.status === 'cancelled' ? 'line-through opacity-50' : ''}`}>
                         {coverOf(first?.products) && <img src={coverOf(first.products)} className="h-5 w-5 rounded object-cover" />}<span className="truncate">{g.code}</span>
                       </div>)
                   })}

@@ -10,7 +10,7 @@ import { Spinner, Empty, Badge, Modal, Select, PageHeader } from '../components/
 import ProductForm from '../features/products/ProductForm'
 import BulkAddForm from '../features/products/BulkAddForm'
 import { money, coverOf, confirmDelete } from '../utils/format'
-import { PRODUCT_STATUS, SORT_OPTIONS } from '../utils/constants'
+import { PRODUCT_STATUS, SORT_OPTIONS, PRODUCT_COLORS } from '../utils/constants'
 
 export default function ProductsPage() {
   const nav = useNavigate()
@@ -18,7 +18,7 @@ export default function ProductsPage() {
   const { data, loading, reload } = useAsync(productService.list)
   const { data: tags, reload: reloadTags } = useAsync(tagService.list)
   const [view, setView] = useState('grid')
-  const [q, setQ] = useState({ search: '', status: 'all', tag: 'all', sort: 'newest' })
+  const [q, setQ] = useState({ search: '', status: 'all', tag: 'all', color: 'all', sort: 'newest' })
   const [saving, setSaving] = useState(false)
   const [bulk, setBulk] = useState(false), [progress, setProgress] = useState(null)
   const adding = params.get('new') === '1'
@@ -28,6 +28,10 @@ export default function ProductsPage() {
   // Tag đang lọc bị xóa → quay về "Tất cả tag"
   useEffect(() => { if (tags && q.tag !== 'all' && !tags.some((t) => t.id === q.tag)) setQ((s) => ({ ...s, tag: 'all' })) }, [tags, q.tag])
   const list = useMemo(() => filterProducts(data || [], q), [data, q])
+  const colorOptions = useMemo(() => {
+    const extra = [...new Set((data || []).map((p) => p.color).filter((c) => c && !PRODUCT_COLORS.some((x) => x.value === c)))] // màu cũ nhập tay
+    return { all: 'Tất cả màu', ...Object.fromEntries([...PRODUCT_COLORS.map((c) => c.value), ...extra].map((v) => [v, v])) }
+  }, [data])
   const sold = (data || []).filter((p) => p.status === 'sold').length
 
   const create = async (form) => {
@@ -57,11 +61,12 @@ export default function ProductsPage() {
         <button className="btn-primary" onClick={() => setParams({ new: '1' })}><Plus size={16} />Thêm</button>
       </PageHeader>
       <div className="mb-3 text-sm text-slate-500">Đã bán <b>{sold}</b> · Chưa bán <b>{(data || []).length - sold}</b></div>
-      <div className="mb-4 grid grid-cols-2 gap-2 md:grid-cols-5">
+      <div className="mb-4 grid grid-cols-2 gap-2 md:grid-cols-6">
         <div className="relative col-span-2"><Search size={16} className="absolute left-3 top-3 text-slate-400" /><input className="input pl-9" placeholder="Tìm theo mã hoặc brand…" value={q.search} onChange={(e) => setQ({ ...q, search: e.target.value })} /></div>
         <Select options={{ all: 'Tất cả', ...PRODUCT_STATUS }} value={q.status} onChange={(e) => setQ({ ...q, status: e.target.value })} />
         <Select options={SORT_OPTIONS} value={q.sort} onChange={(e) => setQ({ ...q, sort: e.target.value })} />
         <Select options={{ all: 'Tất cả tag', ...Object.fromEntries((tags || []).map((t) => [t.id, t.name])) }} value={q.tag} onChange={(e) => setQ({ ...q, tag: e.target.value })} />
+        <Select options={colorOptions} value={q.color} onChange={(e) => setQ({ ...q, color: e.target.value })} />
       </div>
       {loading ? <Spinner /> : !list.length ? <Empty text="Chưa có sản phẩm. Nhấn + để thêm." /> : view === 'grid' ? (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{list.map((p) => (

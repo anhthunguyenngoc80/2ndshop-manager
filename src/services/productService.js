@@ -13,7 +13,7 @@ export function cleanProduct(form) {
   if (o.quantity == null) delete o.quantity; else o.quantity = Number(o.quantity)
   return o
 }
-export function filterProducts(list, { search = '', status = 'all', tag = 'all', sort = 'newest' }) {
+export function filterProducts(list, { search = '', status = 'all', tag = 'all', color = 'all', sort = 'newest' }) {
   const q = search.trim().toLowerCase()
   const sorters = {
     newest: (a, b) => new Date(b.created_at) - new Date(a.created_at),
@@ -21,7 +21,7 @@ export function filterProducts(list, { search = '', status = 'all', tag = 'all',
     priceAsc: (a, b) => (a.sale_price || 0) - (b.sale_price || 0),
     priceDesc: (a, b) => (b.sale_price || 0) - (a.sale_price || 0),
   }
-  return list.filter((p) => (status === 'all' || p.status === status) && (tag === 'all' || (p.product_tags || []).some((t) => t.tag_id === tag)) && (!q || (p.brand || '').toLowerCase().includes(q) || (p.code || '').toLowerCase().includes(q))).sort(sorters[sort])
+  return list.filter((p) => (color === 'all' || p.color === color) && (status === 'all' || p.status === status) && (tag === 'all' || (p.product_tags || []).some((t) => t.tag_id === tag)) && (!q || (p.brand || '').toLowerCase().includes(q) || (p.code || '').toLowerCase().includes(q))).sort(sorters[sort])
 }
 async function uploadAll(productId, files, startPos) {
   const rows = []
@@ -65,6 +65,12 @@ export const productService = {
     const p = await repo.update(id, cleanProduct(fields))
     if (tag_ids) await tagRepo.setProductTags(id, tag_ids)
     return p
+  },
+  /** Sửa giá bán của sản phẩm (dùng ở trang nhóm / set). */
+  updatePrice(id, price) {
+    const n = Number(price)
+    if (!Number.isFinite(n) || n < 0) throw new Error('Giá không hợp lệ')
+    return repo.update(id, { sale_price: n })
   },
   setSold: (id, sold) => repo.update(id, { status: sold ? 'sold' : 'available' }),
   async remove(product) {

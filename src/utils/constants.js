@@ -14,3 +14,8 @@ export const GROUP_OPTIONS = { day: 'Ngày', week: 'Tuần', month: 'Tháng', ye
 export const VISIBLE_FIELD_LABELS = { sale_price: 'Giá bán', category: 'Danh mục', material: 'Chất liệu', color: 'Màu sắc', size: 'Kích thước', quantity: 'Số lượng', note: 'Ghi chú', styling_ideas: 'Ý tưởng phối đồ', created_at: 'Ngày đăng', measurements: 'Số đo (dài, rộng, V1…)' }
 export const CONTACT_TYPES = { threads: 'Threads', instagram: 'Instagram', phone: 'Số điện thoại' }
 export const INQUIRY_STATUS = { new: 'Mới', done: 'Đã liên hệ' }
+export const PRODUCT_COLORS = [
+  { value: 'Đen', hex: '#111827' }, { value: 'Trắng', hex: '#ffffff' }, { value: 'Xám', hex: '#9ca3af' }, { value: 'Kem', hex: '#f5e6c8' },
+  { value: 'Nâu', hex: '#92400e' }, { value: 'Đỏ', hex: '#dc2626' }, { value: 'Hồng', hex: '#f472b6' }, { value: 'Cam', hex: '#f97316' },
+  { value: 'Vàng', hex: '#facc15' }, { value: 'Xanh lá', hex: '#16a34a' }, { value: 'Xanh dương', hex: '#2563eb' }, { value: 'Tím', hex: '#9333ea' },
+]

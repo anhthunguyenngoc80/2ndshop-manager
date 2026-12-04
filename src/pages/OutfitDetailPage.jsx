@@ -7,16 +7,10 @@ import { productService } from '../services/productService'
 import { run } from '../lib/errors'
 import { Spinner, Modal, Badge } from '../components/ui'
 import ImageViewer from '../components/ImageViewer'
+import PriceInput from '../components/PriceInput'
 import OutfitForm from '../features/outfits/OutfitForm'
 import AfterForm from '../features/outfits/AfterForm'
 import { money, coverOf, confirmDelete } from '../utils/format'
-
-function PriceInput({ value, onSave }) {
-  const [v, setV] = useState(String(value ?? ''))
-  useEffect(() => setV(String(value ?? '')), [value])
-  const commit = () => { if (v !== '' && Number(v) !== Number(value)) onSave(Number(v)) }
-  return <div className="flex items-center gap-1"><input type="number" min="0" className="input !py-1" value={v} onChange={(e) => setV(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /><span className="text-xs text-slate-500">₫</span></div>
-}
 
 export default function OutfitDetailPage() {
   const { id } = useParams(), nav = useNavigate()

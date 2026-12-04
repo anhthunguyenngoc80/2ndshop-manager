@@ -4,16 +4,22 @@ import { buildCodeMap } from '../utils/productCode'
 
 export const sortedGroupItems = (g) => [...(g.product_group_items || [])].sort((a, b) => a.position - b.position)
 
+/** Gắn mã nhóm (NHOM0001…) và mã sản phẩm (SP0001…). */
+const decorate = (g, groupCodes, productCodes) => ({
+  ...g,
+  code: groupCodes.get(g.id),
+  product_group_items: (g.product_group_items || []).map((i) => ({ ...i, products: i.products && { ...i.products, code: productCodes.get(i.product_id) } })),
+})
+
 export const groupService = {
-  /** Danh sách nhóm kèm mã nhóm (NHOM0001…) và mã sản phẩm. */
   async list() {
     const [rows, ids] = await Promise.all([repo.list(), productRepository.listIds()])
     const productCodes = buildCodeMap(ids), groupCodes = buildCodeMap(rows, 'NHOM')
-    return rows.map((g) => ({
-      ...g,
-      code: groupCodes.get(g.id),
-      product_group_items: (g.product_group_items || []).map((i) => ({ ...i, products: i.products && { ...i.products, code: productCodes.get(i.product_id) } })),
-    }))
+    return rows.map((g) => decorate(g, groupCodes, productCodes))
+  },
+  async get(id) {
+    const [g, groupIds, productIds] = await Promise.all([repo.get(id), repo.listIds(), productRepository.listIds()])
+    return decorate(g, buildCodeMap(groupIds, 'NHOM'), buildCodeMap(productIds))
   },
   /** Tạo mới (group = null) hoặc cập nhật nhóm; đồng bộ danh sách sản phẩm trong nhóm. */
   async save(group, { product_ids = [], note, scheduled_date, status }) {
