@@ -13,6 +13,7 @@ import StorefrontAdminPage from '../pages/StorefrontAdminPage'
 import OutfitsPage from '../pages/OutfitsPage'
 import DesignsPage from '../pages/DesignsPage'
 import GroupDetailPage from '../pages/GroupDetailPage'
+import MaterialsPage from '../pages/MaterialsPage'
 import OutfitDetailPage from '../pages/OutfitDetailPage'
 import ShopLayout from '../features/shop/ShopLayout'
 import ShopHomePage from '../pages/shop/ShopHomePage'
@@ -42,6 +43,7 @@ export default function AppRoutes() {
           <Route path="names" element={<NamesPage />} />
           <Route path="outfits" element={<OutfitsPage />} />
           <Route path="designs" element={<DesignsPage />} />
+          <Route path="materials" element={<MaterialsPage />} />
           <Route path="groups/:id" element={<GroupDetailPage />} />
           <Route path="outfits/:id" element={<OutfitDetailPage />} />
           <Route path="storefront" element={<StorefrontAdminPage />} />
