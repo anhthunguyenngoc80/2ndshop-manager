@@ -32,7 +32,7 @@ export default function MaterialForm({ initial, submitting, onSubmit }) {
       <div className="grid grid-cols-3 gap-2">
         <Field label="Số lượng"><input required type="number" min="0.01" step="any" className="input" value={f.quantity} onChange={set('quantity')} /></Field>
         <Field label="Đơn vị"><input className="input" value={f.unit || ''} onChange={set('unit')} placeholder="m" /></Field>
-        <Field label={`Giá nhập / ${unit} (₫)`}><input required type="number" min="0" className="input" value={f.unit_price} onChange={set('unit_price')} /></Field>
+        <Field label="Giá nhập (₫)"><input required type="number" min="0" className="input" value={f.unit_price} onChange={set('unit_price')} /></Field>
       </div>
       <div className="grid grid-cols-2 gap-2">
         <Field label={`Dài (${unit})`}><input type="number" min="0" step="any" className="input" value={f.dim_length ?? ''} onChange={set('dim_length')} placeholder="vd: 3" /></Field>

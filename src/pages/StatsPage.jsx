@@ -12,7 +12,7 @@ import { computeStats } from '../services/statsService'
 import { run } from '../lib/errors'
 import { Spinner, Stat, Modal, PageHeader, Badge } from '../components/ui'
 import ExpenseForm from '../features/stats/ExpenseForm'
-import { money, dateVN, confirmDelete } from '../utils/format'
+import { money, dateVN, sum, confirmDelete } from '../utils/format'
 
 const COLORS = ['#0f172a', '#2563eb', '#16a34a', '#f59e0b', '#dc2626', '#9333ea']
 const Chart = ({ title, children }) => <div className="card p-3"><div className="mb-2 text-sm font-medium">{title}</div><div className="h-56"><ResponsiveContainer>{children}</ResponsiveContainer></div></div>
@@ -30,8 +30,7 @@ export default function StatsPage() {
   const save = async (f) => { setSaving(true); const ok = await run(() => expenseService.save(form.id, f), 'Đã lưu chi phí'); setSaving(false); if (ok) { setForm(null); reload() } }
   const addCat = async (name) => { let c; await run(async () => { [c] = await expenseService.addCategory(name) }, 'Đã thêm loại chi phí'); if (c) await reload(); return c }
   if (loading || !s) return <Spinner />
-  // Chi phí vốn: khoản chi phí + vật liệu (tự liệt kê), mới nhất lên trước
-  const costRows = [...s.expensesInRange.map((e) => ({ type: 'expense', date: e.incurred_on, e })), ...s.materialsInRange.map((m) => ({ type: 'material', date: m.purchased_on, m }))].sort((a, b) => b.date.localeCompare(a.date))
+  const materialsTotal = sum(s.materialsInRange, materialTotal) // vật liệu gộp thành 1 dòng
   return (
     <div className="space-y-4">
       <PageHeader title="Thống kê"><button className="btn-primary" onClick={() => setForm({ initial: {} })}><Plus size={16} />Chi phí vốn</button></PageHeader>
@@ -57,15 +56,20 @@ export default function StatsPage() {
       </div>
 
       <h2 className="font-semibold">Chi phí vốn</h2>
-      <div className="card divide-y">{!costRows.length ? <div className="p-4 text-sm text-slate-400">Chưa có khoản chi phí</div> : costRows.map((r) => r.type === 'material' ? (
-        <div key={`m-${r.m.id}`} className="flex items-center justify-between gap-2 p-3 text-sm">
-          <div><div className="font-medium">{r.m.name} <Badge tone="blue">Vật liệu</Badge></div><div className="text-xs text-slate-500">{dateVN(r.m.purchased_on)} · {Number(r.m.quantity)}{r.m.unit ? ` ${r.m.unit}` : ''} × {money(r.m.unit_price)}</div></div>
-          <div className="flex items-center gap-2"><b>{money(materialTotal(r.m))}</b><Link to="/materials" className="text-blue-600">Xem</Link></div>
-        </div>) : (
-        <div key={r.e.id} className="flex items-center justify-between gap-2 p-3 text-sm">
-          <div><div className="font-medium">{r.e.name} <Badge tone="slate">{r.e.expense_categories?.name || 'Khác'}</Badge></div><div className="text-xs text-slate-500">{dateVN(r.e.incurred_on)}{r.e.note && ` · ${r.e.note}`}</div></div>
-          <div className="flex items-center gap-2"><b>{money(r.e.amount)}</b><button className="text-blue-600" onClick={() => setForm({ id: r.e.id, initial: r.e })}>Sửa</button><button className="text-red-600" onClick={() => confirmDelete() && run(() => expenseService.remove(r.e.id), 'Đã xóa').then(reload)}>Xóa</button></div>
-        </div>))}</div>
+      <div className="card divide-y">
+        {s.materialsInRange.length > 0 && (
+          <div className="flex items-center justify-between gap-2 p-3 text-sm">
+            <div><div className="font-medium">Chi phí vật liệu</div><div className="text-xs text-slate-500">{s.materialsInRange.length} loại vật liệu</div></div>
+            <div className="flex items-center gap-2"><b>{money(materialsTotal)}</b><Link to="/materials" className="text-blue-600">Xem chi tiết</Link></div>
+          </div>)}
+        {!s.expensesInRange.length && !s.materialsInRange.length
+          ? <div className="p-4 text-sm text-slate-400">Chưa có khoản chi phí</div>
+          : s.expensesInRange.map((e) => (
+            <div key={e.id} className="flex items-center justify-between gap-2 p-3 text-sm">
+              <div><div className="font-medium">{e.name} <Badge tone="slate">{e.expense_categories?.name || 'Khác'}</Badge></div><div className="text-xs text-slate-500">{dateVN(e.incurred_on)}{e.note && ` · ${e.note}`}</div></div>
+              <div className="flex items-center gap-2"><b>{money(e.amount)}</b><button className="text-blue-600" onClick={() => setForm({ id: e.id, initial: e })}>Sửa</button><button className="text-red-600" onClick={() => confirmDelete() && run(() => expenseService.remove(e.id), 'Đã xóa').then(reload)}>Xóa</button></div>
+            </div>))}
+      </div>
       {form && <Modal title={form.id ? 'Sửa chi phí vốn' : 'Thêm chi phí vốn'} onClose={() => setForm(null)}><ExpenseForm initial={form.initial} categories={data.categories} submitting={saving} onSubmit={save} onAddCategory={addCat} /></Modal>}
     </div>
   )
