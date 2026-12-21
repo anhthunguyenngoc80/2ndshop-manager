@@ -31,7 +31,7 @@ export default function MaterialsPage() {
               <button className={`h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-slate-100 ${imgs.length ? 'cursor-zoom-in' : 'cursor-default'}`} onClick={() => imgs.length && setViewer({ items: imgs.map((i) => ({ url: i.url, type: 'image' })), index: 0 })}>{imgs[0] && <img src={imgs[0].url} className="h-full w-full object-cover" loading="lazy" />}</button>
               <div className="min-w-0 flex-1">
                 <div className="truncate font-medium">{m.name}</div>
-                <div className="text-xs text-slate-500">{dateVN(m.purchased_on)} · {Number(m.quantity)}{m.unit ? ` ${m.unit}` : ''} × {money(m.unit_price)}</div>
+                <div className="text-xs text-slate-500">{dateVN(m.purchased_on)}</div>
                 {(size || m.note) && <div className="text-xs text-slate-500">{size && `Kích thước: ${size}`}{size && m.note && ' · '}{m.note}</div>}
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1"><b>{money(materialTotal(m))}</b><div className="flex gap-2"><button className="text-blue-600" onClick={() => setForm({ id: m.id, initial: m })}>Sửa</button><button className="text-red-600" onClick={() => del(m)}>Xóa</button></div></div>
