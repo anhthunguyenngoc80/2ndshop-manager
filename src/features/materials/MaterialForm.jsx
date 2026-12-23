@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Images, X } from 'lucide-react'
 import { Field } from '../../components/ui'
-import { materialTotal } from '../../utils/materials'
 import { toISODate } from '../../utils/dates'
-import { money } from '../../utils/format'
 
 /** onSubmit({ ...fields, files, remove_paths }) */
 export default function MaterialForm({ initial, submitting, onSubmit }) {
@@ -40,7 +38,7 @@ export default function MaterialForm({ initial, submitting, onSubmit }) {
       </div>
       <Field label="Ngày nhập"><input required type="date" className="input" value={f.purchased_on} onChange={set('purchased_on')} /></Field>
       <Field label="Ghi chú (không bắt buộc)"><input className="input" value={f.note || ''} onChange={set('note')} /></Field>
-      <div className="flex justify-between rounded-lg bg-slate-50 p-3 text-sm"><span>Thành tiền (tính vào chi phí vốn)</span><b>{money(materialTotal(f))}</b></div>
+      <p className="text-xs text-slate-500">Giá nhập là tổng tiền của toàn bộ số lượng trên và được tính vào chi phí vốn.</p>
       <button className="btn-primary w-full" disabled={submitting}>{submitting ? 'Đang lưu…' : 'Lưu'}</button>
     </form>
   )

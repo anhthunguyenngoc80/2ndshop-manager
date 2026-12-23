@@ -1,5 +1,5 @@
-/** Thành tiền của một vật liệu = số lượng × đơn giá nhập. */
-export const materialTotal = (m) => (Number(m.quantity) || 0) * (Number(m.unit_price) || 0)
+/** Giá nhập của một vật liệu = tổng tiền của toàn bộ số lượng (không nhân với số lượng). Lưu ở cột unit_price. */
+export const materialTotal = (m) => Number(m.unit_price) || 0
 
 /** "3 × 1.5 m" (dài × rộng); trả về chuỗi rỗng nếu chưa nhập kích thước. */
 export function materialSize(m) {
